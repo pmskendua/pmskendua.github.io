@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P.M.S. Hostel Calculation &amp; Voucher App — Kendua Ashram School</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .sheet-table th,
+    .sheet-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+    }
+    .sheet-table th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+      color: #1e293b;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+    .sheet-table td {
+      font-size: 12.5px;
+    }
+    .sheet-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    .input-cell {
+      width: 100%;
+      min-width: 56px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 12.5px;
+      text-align: center;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-cell:focus {
+      outline: none;
+      border-color: #0f766e;
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
+    }
+    .input-cell.invalid {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+      color: #b91c1c;
+    }
+    .print-only {
+      display: none;
+    }
+    .tab-btn.active,
+    .tab-btn.active:hover {
+      background-color: #0f766e !important;
+      color: #ffffff !important;
+      border-color: #0f766e !important;
+    }
+    .drag-handle {
+      cursor: grab;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    tr.dragging {
+      opacity: 0.45;
+    }
+    tr.drag-over {
+      outline: 2px solid #0f766e;
+      background-color: #f0fdfa !important;
+    }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 10px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-section {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .tab-panel:not(.active-panel) {
+        display: none !important;
+      }
+      .overflow-x-auto {
+        overflow: visible !important;
+      }
+      .sheet-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      .sheet-table th,
+      .sheet-table td {
+        border: 1px solid #334155 !important;
+        padding: 3px 4px !important;
+        font-size: 9.5px !important;
+      }
+      .sheet-table th {
+        background-color: #e2e8f0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .input-cell,
+      .print-plain-input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        text-align: inherit !important;
+      }
+      tr {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top App Bar -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="calculator" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerSchoolTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">
+            Kendua Ashram School — P.M.S. Calculator
+          </h1>
+          <p class="text-xs text-slate-500 truncate">
+            ST &amp; SC Development Dept., Govt. of Odisha • Res. No. 28834/SSD
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200">
+          <label for="monthPicker" class="text-xs font-medium text-slate-600">Month:</label>
+          <input id="monthPicker" type="month" value="2026-10"
+            class="bg-transparent text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer" />
+          <span id="daysInMonthBadge" class="text-[11px] font-semibold bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded">31d</span>
+        </div>
+
+        <button id="btnPrint" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Print A4 / PDF</span>
+        </button>
+
+        <button id="btnExportJson" type="button" title="Save Backup JSON"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Backup</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+      <button type="button" data-tab="pms" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>PMS Sheet</span>
+      </button>
+      <button type="button" data-tab="abstract" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+        <span>Abstract</span>
+      </button>
+      <button type="button" data-tab="vouchers" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        <span>Vouchers &amp; Expnd</span>
+      </button>
+      <button type="button" data-tab="menu" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="utensils" class="w-4 h-4"></i>
+        <span>Odia Menu</span>
+      </button>
+      <button type="button" data-tab="settings" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>Settings &amp; Rates</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Live KPI Strip (hidden on print) -->
+    <section class="no-print grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Boarders (Active)</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpiActive" class="text-xl font-bold text-slate-900 tabular-nums">32</span>
+          <span id="kpiTotalBoarders" class="text-xs text-slate-500">/ 35 total</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Days / Meals</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpiMeals" class="text-xl font-bold text-slate-900 tabular-nums">960</span>
+          <span id="kpiDays" class="text-xs text-slate-500">(480 days)</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Meal / Tiffin Rate</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpiMealRate" class="text-xl font-bold text-teal-700 tabular-nums">₹20.10</span>
+          <span id="kpiTiffinRate" class="text-xs text-slate-500">/ ₹6.77</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Total Expenditure</div>
+        <div id="kpiTotalExp" class="mt-1 text-xl font-bold text-emerald-700 tabular-nums">₹30,368</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm col-span-2 sm:col-span-1">
+        <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Unspent Balance</div>
+        <div id="kpiUnspent" class="mt-1 text-xl font-bold text-amber-700 tabular-nums">₹29,132</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: PMS SHEET -->
+    <section id="panel-pms" class="tab-panel active-panel print-section bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-4">
+      <!-- Official Print Header -->
+      <div class="text-center space-y-1 border-b border-slate-200 pb-3">
+        <h2 id="pmsPrintTitle" class="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-900">
+          P.M.S. CALCULATION SHEET FOR GIRLS BOARDERS OF KENDUA ASHRAM SCHOOL
+        </h2>
+        <div class="flex flex-wrap justify-between items-center text-xs font-semibold text-slate-700 gap-2 pt-1">
+          <span id="pmsMonthLabel">Month: OCTOBER-2026</span>
+          <span id="pmsAddressLabel">KENDUA, RANPUR, NAYAGARH, 752023</span>
+          <span id="pmsDaysLabel">Days in Month: 31</span>
+        </div>
+        <p id="pmsFormulaSummary" class="text-[11px] text-slate-600 pt-1">
+          Meal Amount for the Month = 1700.00 - (Tiffin/Breakfast 210.00 + DTH &amp; Misc. Exp. 49.00 + Sanitation 55.00 + Kitchen Mng. 40.00 + Toiletries(Girl) 100.00) = 1246.00
+        </p>
+        <p id="pmsResolutionText" class="text-[11px] italic text-slate-500">
+          Vide Resolution No. 28834/SSD, Bhubaneswar Dated 27.11.2025 of Commissioner-cum-Secretary, ST &amp; SC Development, M &amp; BCW Department Govt. of Odisha.
+        </p>
+      </div>
+
+      <!-- Toolbar (no-print) -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input id="searchBoarder" type="text" placeholder="Search boarder..."
+              class="pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600 w-44" />
+          </div>
+          <select id="filterClass" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 focus:outline-none focus:border-teal-600">
+            <option value="ALL">All Classes</option>
+            <option value="I">Class I</option>
+            <option value="II">Class II</option>
+            <option value="III">Class III</option>
+            <option value="IV">Class IV</option>
+            <option value="V">Class V</option>
+            <option value="VI">Class VI</option>
+            <option value="VII">Class VII</option>
+            <option value="VIII">Class VIII</option>
+          </select>
+          <select id="filterCaste" class="text-xs bg-white border border-slate-300 rounded-lg px-2 py-1.5 focus:outline-none focus:border-teal-600">
+            <option value="ALL">All Castes</option>
+            <option value="ST">ST</option>
+            <option value="SC">SC</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1">
+            <span class="text-[11px] text-slate-600">Bulk days:</span>
+            <input id="bulkDaysInput" type="number" min="0" max="31" value="15"
+              class="w-12 text-xs font-semibold text-center border border-slate-200 rounded py-0.5 focus:outline-none focus:border-teal-600" />
+            <button id="btnApplyBulkDays" type="button"
+              class="text-[11px] font-semibold text-teal-700 hover:text-teal-900 px-1.5 py-0.5 rounded hover:bg-teal-50">
+              Apply to Active
+            </button>
+          </div>
+          <button id="btnAddBoarderOpen" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span>Add Boarder</span>
+          </button>
+          <button id="btnExportCsv" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-medium transition">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span>CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 16-Column PMS Table -->
+      <div class="overflow-x-auto">
+        <table class="sheet-table w-full border-collapse text-left tabular-nums">
+          <thead>
+            <tr>
+              <th rowspan="2" class="text-center w-10">Sl.</th>
+              <th rowspan="2" class="min-w-[155px]">Name of the Boarders</th>
+              <th rowspan="2" class="text-center w-12">Class</th>
+              <th rowspan="2" class="text-center w-12">Caste</th>
+              <th rowspan="2" class="text-center w-20">Days Present</th>
+              <th rowspan="2" class="text-center w-16">Meals</th>
+              <th rowspan="2" class="text-right w-16">Rate / Meal</th>
+              <th rowspan="2" class="text-right w-16">Rate / Tiffin</th>
+              <th colspan="6" class="text-center bg-teal-50 text-teal-900">VARIOUS EXPENDITURE FOR THE MONTH (₹)</th>
+              <th rowspan="2" class="text-right w-20 bg-emerald-50 text-emerald-900">TOTAL EXP. (₹)</th>
+              <th rowspan="2" class="text-right w-20 bg-amber-50 text-amber-900">Unspent (₹)</th>
+              <th rowspan="2" class="no-print text-center w-24">Order / Del</th>
+            </tr>
+            <tr>
+              <th class="text-right">Meal</th>
+              <th class="text-right">Tiffin</th>
+              <th class="text-right">DTH &amp; Misc.</th>
+              <th class="text-right">Sanit.</th>
+              <th class="text-right">Kitchen</th>
+              <th class="text-right">Toiletries</th>
+            </tr>
+          </thead>
+          <tbody id="pmsTableBody"></tbody>
+          <tfoot>
+            <tr class="bg-slate-100 font-bold text-slate-900">
+              <td colspan="4" class="text-right uppercase text-xs">Grand Total</td>
+              <td id="footDays" class="text-center">0</td>
+              <td id="footMeals" class="text-center">0</td>
+              <td class="text-right text-slate-400">—</td>
+              <td class="text-right text-slate-400">—</td>
+              <td id="footMealPrice" class="text-right">0</td>
+              <td id="footTiffinPrice" class="text-right">0</td>
+              <td id="footDth" class="text-right">0</td>
+              <td id="footSanitation" class="text-right">0</td>
+              <td id="footKitchen" class="text-right">0</td>
+              <td id="footToiletries" class="text-right">0</td>
+              <td id="footTotalExp" class="text-right text-emerald-800 bg-emerald-50">0</td>
+              <td id="footUnspent" class="text-right text-amber-800 bg-amber-50">0</td>
+              <td class="no-print"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Amount in Words & Official Signature Block -->
+      <div class="pt-2 space-y-4">
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-900 text-center">
+          <span id="pmsAmountWords">Rupees Thirty Thousand Three Hundred Sixty Eight Only</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 text-xs text-slate-700">
+          <div class="space-y-1.5">
+            <p>Memo No. ........................................ / Dt. ........................................</p>
+            <p id="pmsWeoCopy">Copy to Welfare Extension Officer, Ranpur for kind information and necessary action.</p>
+          </div>
+          <div class="sm:text-right space-y-0.5 pt-4 sm:pt-0">
+            <p class="font-bold text-slate-900" id="pmsSignTitle">Headmaster</p>
+            <p id="pmsSignSchool">Kendua Ashram School</p>
+            <p id="pmsSignDist">Dist.-Nayagarh</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ABSTRACT -->
+    <section id="panel-abstract" class="tab-panel hidden print-section bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-4">
+      <div class="text-center space-y-1 border-b border-slate-200 pb-3">
+        <h2 id="absPrintTitle" class="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-900">
+          ABSTRACT OF P.M.S. CALCULATION OF ST/SC GIRLS BOARDERS FOR OCTOBER-2026
+        </h2>
+        <p id="absSchoolSub" class="text-xs font-semibold text-slate-700">
+          KENDUA ASHRAM SCHOOL, KENDUA, RANPUR, NAYAGARH
+        </p>
+        <p id="absFormulaSummary" class="text-[11px] text-slate-600 pt-1"></p>
+        <p id="absResolutionText" class="text-[11px] italic text-slate-500"></p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="sheet-table w-full border-collapse text-left tabular-nums">
+          <thead>
+            <tr>
+              <th rowspan="2" class="text-center">Month</th>
+              <th rowspan="2">Category</th>
+              <th rowspan="2" class="text-center">Total Boarders</th>
+              <th rowspan="2" class="text-center">Beneficiaries</th>
+              <th rowspan="2" class="text-center">Days Present</th>
+              <th rowspan="2" class="text-center">Meals Consumed</th>
+              <th colspan="6" class="text-center bg-teal-50 text-teal-900">Various Expenditure For The Month (₹)</th>
+              <th rowspan="2" class="text-right bg-emerald-50 text-emerald-900">Total Exp. (₹)</th>
+              <th rowspan="2" class="text-right bg-amber-50 text-amber-900">Unspent (₹)</th>
+            </tr>
+            <tr>
+              <th class="text-right">Meal</th>
+              <th class="text-right">Tiffin</th>
+              <th class="text-right">DTH &amp; Misc.</th>
+              <th class="text-right">Sanitation</th>
+              <th class="text-right">Kitchen Mng.</th>
+              <th class="text-right">Toiletries</th>
+            </tr>
+          </thead>
+          <tbody id="abstractTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-900 text-center">
+        <span id="absAmountWords"></span>
+      </div>
+
+      <div class="flex justify-end pt-8 text-xs text-slate-700">
+        <div class="text-right space-y-0.5">
+          <p class="font-bold text-slate-900" id="absSignTitle">Headmaster</p>
+          <p id="absSignSchool">Kendua Ashram School</p>
+          <p id="absSignDist">Dist.-Nayagarh</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VOUCHERS & EXPENDITURE -->
+    <section id="panel-vouchers" class="tab-panel hidden print-section space-y-4">
+      <!-- Expenditure Reconciliation Card -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Voucher Calculation &amp; Expenditure Breakdown</h2>
+            <p class="text-xs text-slate-500">Edit Chicken/Fish and Firewood (Katha) quantities &amp; rates directly below, or add custom food deduction rows.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="voucherMonthPill" class="text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-full">OCTOBER-2026</span>
+            <button id="btnAddExpndItem" type="button"
+              class="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Item</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="sheet-table w-full border-collapse tabular-nums">
+            <thead>
+              <tr>
+                <th class="text-left">Expenditure Head</th>
+                <th class="text-center w-28">Qty / Std</th>
+                <th class="text-center w-28">Rate (₹)</th>
+                <th class="text-right w-28">Amount (₹)</th>
+                <th class="no-print text-center w-12">Act.</th>
+              </tr>
+            </thead>
+            <tbody id="expndTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Grocery Voucher-1 (Odia Items) -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Grocery &amp; Vegetable Voucher (Voucher-1 • Odia)</h3>
+              <span id="groceryTopMatchBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Matched</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Net Balance for Grocery Voucher: <strong id="groceryTargetTop" class="text-slate-800 tabular-nums">₹16,740</strong> • Edit quantities or rates directly.
+            </p>
+          </div>
+          <div class="no-print flex items-center gap-2">
+            <input id="searchVoucherItem" type="text" placeholder="Filter Odia item..."
+              class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 w-40 focus:outline-none focus:border-teal-600" />
+            <button id="btnAddVoucherItem" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Item</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[520px] print:max-h-none">
+          <table class="sheet-table w-full border-collapse tabular-nums">
+            <thead class="sticky top-0 z-10">
+              <tr>
+                <th class="text-center w-12">Sl.</th>
+                <th class="text-left">Product (ଦ୍ରବ୍ୟ)</th>
+                <th class="text-center w-24">Quantity</th>
+                <th class="text-center w-24">Rate (₹)</th>
+                <th class="text-right w-28">Total (₹)</th>
+                <th class="no-print text-center w-24">Order / Del</th>
+              </tr>
+            </thead>
+            <tbody id="groceryVoucherBody"></tbody>
+            <tfoot>
+              <tr class="bg-slate-100 font-bold">
+                <td colspan="4" class="text-right text-xs uppercase">Voucher-1 Grand Total</td>
+                <td id="groceryVoucherTotal" class="text-right text-teal-800">₹0</td>
+                <td class="no-print"></td>
+              </tr>
+              <tr id="groceryBottomMatchRow" class="bg-emerald-50 font-semibold text-emerald-800">
+                <td colspan="4" class="text-right text-xs">
+                  Net Balance for Grocery Voucher (<span id="groceryTargetBottom">₹16,740</span>) — Reconciliation
+                </td>
+                <td class="text-right">
+                  <span id="groceryBottomMatchBadge" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Matched</span>
+                </td>
+                <td class="no-print"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Non-Food Vouchers Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="nonFoodVouchersGrid"></div>
+    </section>
+
+    <!-- TAB 4: ODIA MENU -->
+    <section id="panel-menu" class="tab-panel hidden print-section bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-4">
+      <div class="text-center border-b border-slate-200 pb-3">
+        <h2 class="text-base font-bold text-slate-900">ସାପ୍ତାହିକ ଖାଦ୍ୟ ତାଲିକା (Weekly Hostel Menu)</h2>
+        <p id="menuSchoolSub" class="text-xs text-slate-600 mt-0.5">Kendua Ashram School, Kendua, Ranpur, Nayagarh</p>
+      </div>
+      <!-- Search Bar for Odia Menu -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+        <div class="relative flex-1 min-w-[200px]">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchMenu" type="text" placeholder="Search by day (Monday / ସୋମବାର) or dish..."
+            class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-teal-600" />
+        </div>
+        <span id="menuSearchCount" class="text-[11px] font-medium text-slate-500">Showing 7 of 7 days</span>
+      </div>
+      <!-- Mobile Stacked Day Cards (100% readable without clipping) -->
+      <div id="menuMobileCards" class="no-print md:hidden space-y-3"></div>
+      <!-- Desktop & Print 5-Column Table -->
+      <div class="hidden md:block print:block overflow-x-auto">
+        <table class="sheet-table w-full border-collapse">
+          <thead>
+            <tr>
+              <th class="w-24 text-center">ବାର (Day)</th>
+              <th class="min-w-[160px]">ସକଳ ଜଳଖିଆ (6:45 AM – 7:30 AM)</th>
+              <th class="min-w-[200px]">ଦିବା ଭୋଜନ (8:15 AM – 9:15 AM)</th>
+              <th class="min-w-[170px]">ଅପରାହ୍ନ ଜଳଖିଆ (4:15 PM – 5:00 PM)</th>
+              <th class="min-w-[200px]">ରାତ୍ରୀ ଭୋଜନ (8:30 PM – 9:00 PM)</th>
+            </tr>
+          </thead>
+          <tbody id="menuTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS & RATES -->
+    <section id="panel-settings" class="tab-panel hidden no-print space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- School Info -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="school" class="w-4 h-4 text-teal-700"></i>
+            <span>School &amp; Official Header Details</span>
+          </h2>
+          <div class="space-y-2.5 text-xs">
+            <label class="block">
+              <span class="font-medium text-slate-700">School Name</span>
+              <input id="setSchoolName" type="text" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Address / Block / PIN</span>
+              <input id="setAddress" type="text" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-teal-600" />
+            </label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="block">
+                <span class="font-medium text-slate-700">District</span>
+                <input id="setDistrict" type="text" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-teal-600" />
+              </label>
+              <label class="block">
+                <span class="font-medium text-slate-700">WEO Block Name</span>
+                <input id="setWeoBlock" type="text" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-teal-600" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="font-medium text-slate-700">Government Resolution Citation</span>
+              <textarea id="setResolution" rows="2" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-teal-600"></textarea>
+            </label>
+          </div>
+        </div>
+
+        <!-- Rate Rules -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="indian-rupee" class="w-4 h-4 text-teal-700"></i>
+            <span>Monthly P.M.S. Rate Rules (Per Boarder)</span>
+          </h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+            <label class="block">
+              <span class="font-medium text-slate-700">Monthly Ceiling (₹)</span>
+              <input id="setCeiling" type="number" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Tiffin Budget (₹)</span>
+              <input id="setTiffin" type="number" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">DTH &amp; Misc. (₹)</span>
+              <input id="setDthMisc" type="number" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Sanitation (₹)</span>
+              <input id="setSanitation" type="number" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Kitchen Mng. (₹)</span>
+              <input id="setKitchen" type="number" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Toiletries Girl (₹)</span>
+              <input id="setToiletries" type="number" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Katha / Std (₹)</span>
+              <input id="setKathaRate" type="number" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Rice Rate (₹/kg)</span>
+              <input id="setRiceRate" type="number" step="0.5" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 tabular-nums focus:outline-none focus:border-teal-600" />
+            </label>
+            <div class="bg-teal-50 border border-teal-200 rounded-lg p-2 flex flex-col justify-center">
+              <span class="text-[11px] text-teal-700">Net Meal Budget</span>
+              <span id="setMealBudgetPreview" class="text-sm font-bold text-teal-900 tabular-nums">₹1,246</span>
+            </div>
+          </div>
+
+          <!-- Auto-Calculated Rate Table -->
+          <div class="pt-2">
+            <div class="text-[11px] font-semibold text-slate-600 mb-1.5">Auto-Computed Daily Rates by Month Length</div>
+            <table class="sheet-table w-full border-collapse text-center tabular-nums">
+              <thead>
+                <tr>
+                  <th>Days in Month</th>
+                  <th>Total Meals (2/day)</th>
+                  <th>Rate / Meal (₹)</th>
+                  <th>Rate / Tiffin (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="ratePreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Data Backup &amp; Restore</h3>
+          <p class="text-xs text-slate-500">Your edits auto-save in this browser. Export a JSON backup at month-end to archive in Google Drive.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnExportJson2" type="button" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
+            Download JSON Backup
+          </button>
+          <label class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer transition">
+            Import JSON Backup
+            <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btnStartBlank" type="button" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+            Start Blank for New School
+          </button>
+          <button id="btnResetDefault" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+            Reset to Oct 2026 Data
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Boarder Modal -->
+  <div id="modalAddBoarder" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add New Boarder</h3>
+        <button id="btnCloseAddModal" type="button" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="formAddBoarder" class="space-y-3 text-xs">
+        <label class="block">
+          <span class="font-medium text-slate-700">Boarder Full Name</span>
+          <input id="newBoarderName" type="text" required placeholder="e.g. Sunita Nayak"
+            class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-teal-600" />
+        </label>
+        <div class="grid grid-cols-3 gap-2.5">
+          <label class="block">
+            <span class="font-medium text-slate-700">Class</span>
+            <select id="newBoarderClass" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2 bg-white">
+              <option>I</option><option>II</option><option>III</option><option>IV</option>
+              <option>V</option><option>VI</option><option>VII</option><option selected>VIII</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Caste</span>
+            <select id="newBoarderCaste" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2 bg-white">
+              <option value="ST">ST</option>
+              <option value="SC">SC</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Days Present</span>
+            <input id="newBoarderDays" type="number" min="0" max="31" value="15" required
+              class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2 text-center tabular-nums" />
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btnCancelAddModal" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-700 text-white font-semibold hover:bg-teal-800">Add Boarder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <div id="modalConfirm" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btnConfirmOk" type="button" class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="no-print fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'pms_kendua_ashram_v1';
+
+      const DEFAULT_STATE = {
+        month: '2026-10',
+        activeTab: 'pms',
+        school: {
+          name: 'Kendua Ashram School',
+          address: 'KENDUA, RANPUR, NAYAGARH, 752023',
+          district: 'Nayagarh',
+          weoBlock: 'Ranpur',
+          headTitle: 'Headmaster',
+          resolution: 'Vide Resolution No. 28834/SSD, Bhubaneswar Dated 27.11.2025 of Commissioner-cum-Secretary, ST & SC Development, M & BCW Department Govt. of Odisha.'
+        },
+        rates: {
+          ceiling: 1700,
+          tiffin: 210,
+          dthMisc: 49,
+          miscPart: 35,
+          dthPart: 14,
+          sanitation: 55,
+          kitchen: 40,
+          toiletries: 100,
+          kathaPerStd: 90,
+          riceRate: 1
+        },
+        foodExtras: {
+          chickenQty: 13.5,
+          chickenRate: 200,
+          kathaBundles: 6,
+          kathaRate: 480,
+          customItems: []
+        },
+        boarders: [
+          { id: 1, name: 'Rupali Nayak', class: 'I', caste: 'ST', days: 15 },
+          { id: 2, name: 'Kasmini Gamango', class: 'IV', caste: 'ST', days: 15 },
+          { id: 3, name: 'Muni Kandha', class: 'IV', caste: 'ST', days: 15 },
+          { id: 4, name: 'Puja Nayak', class: 'IV', caste: 'ST', days: 15 },
+          { id: 5, name: 'Jayanti Kandha', class: 'IV', caste: 'ST', days: 15 },
+          { id: 6, name: 'Sugyani Sabar', class: 'IV', caste: 'ST', days: 15 },
+          { id: 7, name: 'Manisa Nayak', class: 'IV', caste: 'ST', days: 15 },
+          { id: 8, name: 'Purnima Nayak', class: 'IV', caste: 'ST', days: 15 },
+          { id: 9, name: 'Priti Kandha', class: 'V', caste: 'ST', days: 15 },
+          { id: 10, name: 'Sneha Kandha', class: 'V', caste: 'ST', days: 15 },
+          { id: 11, name: 'Subhasmita Sabar', class: 'V', caste: 'ST', days: 15 },
+          { id: 12, name: 'Sampurna Nayak', class: 'V', caste: 'ST', days: 15 },
+          { id: 13, name: 'Sagarika Nayak', class: 'V', caste: 'ST', days: 15 },
+          { id: 14, name: 'Manasmita Majhi', class: 'VI', caste: 'ST', days: 15 },
+          { id: 15, name: 'Rupashree Behera', class: 'VI', caste: 'ST', days: 0 },
+          { id: 16, name: 'Reshma Sabar', class: 'VI', caste: 'ST', days: 15 },
+          { id: 17, name: 'Rosemery Majhi', class: 'VI', caste: 'ST', days: 15 },
+          { id: 18, name: 'Swapnarani Nayak', class: 'VI', caste: 'ST', days: 15 },
+          { id: 19, name: 'Sangita Patra', class: 'VI', caste: 'ST', days: 15 },
+          { id: 20, name: 'Nisha Nayak', class: 'VII', caste: 'ST', days: 15 },
+          { id: 21, name: 'Sangita Nayak', class: 'VII', caste: 'ST', days: 15 },
+          { id: 22, name: 'Subhashree Nayak', class: 'VII', caste: 'ST', days: 15 },
+          { id: 23, name: 'Liza Nayak', class: 'VII', caste: 'ST', days: 15 },
+          { id: 24, name: 'Martha Mallick', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 25, name: 'Rani Bhuyan', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 26, name: 'Prasanti Mandal', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 27, name: 'Archita Mandal', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 28, name: 'Janani Majhi', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 29, name: 'Elani Sabar', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 30, name: 'Pritimayee Nayak', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 31, name: 'Purabi Nayak', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 32, name: 'Lovely Nayak (A)', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 33, name: 'Purnima Nayak', class: 'VIII', caste: 'ST', days: 15 },
+          { id: 34, name: 'Lovely Nayak (B)', class: 'VIII', caste: 'ST', days: 0 },
+          { id: 35, name: 'Srabani Pradhan', class: 'VIII', caste: 'ST', days: 0 }
+        ],
+        groceryVoucher: [
+          { id: 1, product: 'ହରଡ ଡାଲି', qty: 11, rate: 120 },
+          { id: 2, product: 'ମୁଗ ଡାଲି', qty: 8, rate: 140 },
+          { id: 3, product: 'ମସୁର ଡାଲି', qty: 9, rate: 80 },
+          { id: 4, product: 'ତେଲ', qty: 3.5, rate: 180 },
+          { id: 5, product: 'ଲୁଣ', qty: 15, rate: 20 },
+          { id: 6, product: 'ହଳଦୀ ଗୁଣ୍ଡ', qty: 0.3, rate: 360 },
+          { id: 7, product: 'ଲଙ୍କା ଗୁଣ୍ଡ', qty: 0.3, rate: 320 },
+          { id: 8, product: 'ଫୁଟଣ', qty: 0.3, rate: 200 },
+          { id: 9, product: 'ଶୁଖିଲା ଲଙ୍କା', qty: 0.3, rate: 700 },
+          { id: 10, product: 'ମସଲା ଗୁଣ୍ଡ', qty: 0.17, rate: 500 },
+          { id: 11, product: 'ଚିକେନ୍ ମସଲା', qty: 0.06, rate: 650 },
+          { id: 12, product: 'ଡାଲମା ମସଲା', qty: 0.18, rate: 850 },
+          { id: 13, product: 'ଗରମ୍ ମସଲା', qty: 0.05, rate: 1300 },
+          { id: 14, product: 'ସାମ୍ବର୍ ମସଲା', qty: 0.05, rate: 780 },
+          { id: 15, product: 'ଜିରା ଗୁଣ୍ଡ', qty: 0.23, rate: 600 },
+          { id: 16, product: 'ଧନିଆ ଗୁଣ୍ଡ', qty: 0.23, rate: 300 },
+          { id: 17, product: 'ସୋୟା ବଡି', qty: 3, rate: 160 },
+          { id: 18, product: 'ମଟର', qty: 10, rate: 60 },
+          { id: 19, product: 'ସୋଲା ବୁଟ', qty: 1, rate: 120 },
+          { id: 20, product: 'ବୁଟ ଡାଲି', qty: 2, rate: 90 },
+          { id: 21, product: 'ପାମ୍ପଡ', qty: 1, rate: 200 },
+          { id: 22, product: 'ଆଚାର', qty: 2, rate: 140 },
+          { id: 23, product: 'ପିଆଜ', qty: 16.5, rate: 60 },
+          { id: 24, product: 'ଟମାଟ', qty: 10.5, rate: 40 },
+          { id: 25, product: 'ଅଦା', qty: 3.2, rate: 160 },
+          { id: 26, product: 'ରସୁଣ', qty: 3.2, rate: 120 },
+          { id: 27, product: 'ଆଳୁ', qty: 78, rate: 10 },
+          { id: 28, product: 'ବାଇଗଣ', qty: 4.25, rate: 40 },
+          { id: 29, product: 'ଅମୃତ ଭଣ୍ଡା', qty: 8.5, rate: 20 },
+          { id: 30, product: 'କଖାରୁ', qty: 8.5, rate: 30 },
+          { id: 31, product: 'କାଙ୍କଡ଼', qty: 3, rate: 30 },
+          { id: 32, product: 'ବନ୍ଧା କୋବି', qty: 3, rate: 30 },
+          { id: 33, product: 'ପୋଟଳ', qty: 3, rate: 40 },
+          { id: 34, product: 'ବୁଦି', qty: 3, rate: 20 },
+          { id: 35, product: 'ଭେଣ୍ଡି', qty: 0.5, rate: 30 },
+          { id: 36, product: 'ଛୁଇଁ', qty: 0.5, rate: 60 },
+          { id: 37, product: 'କାକୁଡି', qty: 4, rate: 30 },
+          { id: 38, product: 'ଗାଜର', qty: 2, rate: 40 },
+          { id: 39, product: 'ଲେମ୍ବୁ', qty: 84, rate: 1 },
+          { id: 40, product: 'କଞ୍ଚା ଲଙ୍କା', qty: 0.1, rate: 100 },
+          { id: 41, product: 'ବାଦାମ', qty: 0.6, rate: 140 },
+          { id: 42, product: 'ମୁଗ', qty: 2, rate: 100 },
+          { id: 43, product: 'ବିଟ ଲୁଣ', qty: 0.2, rate: 200 },
+          { id: 44, product: 'ଚୂଡା', qty: 4, rate: 46 },
+          { id: 45, product: 'ସୁଜି', qty: 7.5, rate: 44 },
+          { id: 46, product: 'ସିମେଇ', qty: 3, rate: 55 },
+          { id: 47, product: 'ଗୁଡ', qty: 1, rate: 62 },
+          { id: 48, product: 'ଚିନି', qty: 3, rate: 67 },
+          { id: 49, product: 'ମୁଢି', qty: 4.5, rate: 100 },
+          { id: 50, product: 'ମିକ୍ସଚର', qty: 3, rate: 160 },
+          { id: 51, product: 'ବିସ୍କୁଟ', qty: 64, rate: 5 },
+          { id: 52, product: 'କଦଳି', qty: 64, rate: 4 },
+          { id: 53, product: 'ଅଣ୍ଡା', qty: 160, rate: 7 },
+          { id: 54, product: 'ବାଦାମ ଲଡୁ', qty: 160, rate: 3.5 },
+          { id: 55, product: 'ରାଶି ଲଡୁ', qty: 128, rate: 3.5 },
+          { id: 56, product: 'ମାଣ୍ଡିଆ ଲଡୁ', qty: 128, rate: 3.5 }
+        ],
+        nonFoodVouchers: {
+          dthMisc: [
+            { product: 'Hair Oil', qty: 32, rate: 20, perBeneficiary: true },
+            { product: 'Bath Soap', qty: 32, rate: 10, perBeneficiary: true },
+            { product: 'Shampoo', qty: 32, rate: 5, perBeneficiary: true },
+            { product: 'DTH', qty: 32, rate: 14, perBeneficiary: true }
+          ],
+          toiletries: [
+            { product: 'Cream', qty: 32, rate: 20, perBeneficiary: true },
+            { product: 'Surf', qty: 32, rate: 20, perBeneficiary: true },
+            { product: 'Washing Soap', qty: 32, rate: 20, perBeneficiary: true },
+            { product: 'Tikili', qty: 32, rate: 10, perBeneficiary: true },
+            { product: 'Ujala', qty: 32, rate: 10, perBeneficiary: true },
+            { product: 'Mirror', qty: 32, rate: 10, perBeneficiary: true },
+            { product: 'Soap Case', qty: 32, rate: 10, perBeneficiary: true }
+          ],
+          sanitation: [
+            { product: 'White Phenyle', qty: 4, rate: 100, perBeneficiary: false },
+            { product: 'Black Phenyle', qty: 4, rate: 80, perBeneficiary: false },
+            { product: 'Hand Wash', qty: 2, rate: 140, perBeneficiary: false },
+            { product: 'Harpic', qty: 3, rate: 200, perBeneficiary: false },
+            { product: 'Toilet Brush', qty: 2, rate: 80, perBeneficiary: false }
+          ],
+          kitchen: [
+            { product: 'Vim', qty: 3, rate: 120, perBeneficiary: false },
+            { product: 'Scrub', qty: 10, rate: 16, perBeneficiary: false },
+            { product: 'Bleaching Powder', qty: 5, rate: 80, perBeneficiary: false },
+            { product: 'Transport (Rice kg)', qty: 240, rate: 1.5, perBeneficiary: false }
+          ]
+        },
+        menu: [
+          { day: 'ସୋମବାର', dayEn: 'Monday', breakfast: 'ବାଦାମ ଲଡୁ_ସୋମ', lunch: 'ଡାଲମା(ହରଡ,ଆଳୁ,କଖାରୁ/ଭଣ୍ଡା,ବାଇଗଣ/ବିନ), ଟମାଟ ଖଟା/ବାଇଗଣ ଭରତା', tiffin: 'ଉପମା (ସୁଜି/ସିମେଇ,ଆଳୁ,ସବୁଜ ପରିବା)', dinner: 'ଡାଲି(ମୁଗ), ଘାଣ୍ଟ(ଆଳୁ,ଫୁଲକୋବି/ବିନ,ବାଇଗଣ)' },
+          { day: 'ମଙ୍ଗଳବାର', dayEn: 'Tuesday', breakfast: 'ରାଶି ଲଡୁ_ମଙ୍ଗଳ', lunch: 'ଅଣ୍ଡା, ଘାଣ୍ଟ/ଭଜା', tiffin: 'ଗଜା ମୁଗ (ପିଆଜ,କାକୁଡି/ଟମାଟ,ବିଟ ଲୁଣ)', dinner: 'ଡାଲମା(ହରଡ,ଆଳୁ,କଖାରୁ/ଭଣ୍ଡା,କଦଳୀ,ଟମାଟ), ମଟର ସୋୟା' },
+          { day: 'ବୁଧବାର', dayEn: 'Wednesday', breakfast: 'ସିଝା ମଟର_ବୁଧ', lunch: 'ଛୋଲେ ସୋୟା, ଭଜା(ଆଳୁ,ବିନ/ପୋଟଳ/ଭେଣ୍ଡି),ଆଳୁ ଭରତା', tiffin: 'ଚୁଡା,ଗୁଡ', dinner: 'ଡାଲି(ମୁଗ),ଘାଣ୍ଟ(ଆଳୁ,କଖାରୁ,କଦଳୀ,ବୁଟ ଡାଲି), ମାଛ(୧ମ ଓ ୩ୟ)' },
+          { day: 'ଗୁରୁବାର', dayEn: 'Thursday', breakfast: 'ବାଦାମ ଲଡୁ_ଗୁରୁ', lunch: 'ଡାଲମା(ହରଡ,ଆଳୁ,କଖାରୁ/ଭଣ୍ଡା,ବାଇଗଣ/ପୋଟଳ), ସିଝା ଅଣ୍ଡା(୨ୟ ଓ ୪ର୍ଥ)', tiffin: 'ମୁଢି, ମିକ୍ସଚର', dinner: 'ଡାଲି(ଚଣା), ସୋୟା ଆଳୁ' },
+          { day: 'ଶୁକ୍ରବାର', dayEn: 'Friday', breakfast: 'ମାଣ୍ଡିଆ ଲଡୁ_ଶୁକ୍ର', lunch: 'ଡାଲି(ମସୁର), ଘାଣ୍ଟ(ଆଳୁ,ବାଇଗଣ,କଖାରୁ/ବିନ,କାବୁଲି ଚଣା)_ଶୁକ୍ର', tiffin: 'ଉପମା(ସୁଜି/ସିମେଇ),କଦଳି/ ସାମ୍ବର', dinner: 'ଡାଲି(ହରଡ),ତରକାରି(ବନ୍ଧା,ଆଳୁ,ଗାଜର,ଟମାଟ)' },
+          { day: 'ଶନିବାର', dayEn: 'Saturday', breakfast: 'ରାଶି ଲଡୁ_ଶନି', lunch: 'ଡାଲି(ମୁଗ), ଅଣ୍ଡା,ପାମ୍ପଡ,ଆଚାର', tiffin: 'ଚଣା ମସଲା (ପିଆଜ,କାକୁଡି/ଟମାଟ,ବିଟ ଲୁଣ)', dinner: 'ଡାଲି(ମସୁର), ଘାଣ୍ଟ(ଆଳୁ,ଭଣ୍ଡା,କଦଳୀ,କାବୁଲି ଚଣା)_ଶନି' },
+          { day: 'ରବିବାର', dayEn: 'Sunday', breakfast: 'ମାଣ୍ଡିଆ ଲଡୁ / ଉପମା(ସୁଜି/ସିମେଇ,ଆଳୁ,ଗାଜର),ଆଳୁ ମଟର', lunch: 'ଚିକେନ, ଭଜା(ଆଳୁ,ବିନ/ପୋଟଳ),ସାଲାଡ(କାକୁଡି/ଗାଜର,ପିଆଜ)', tiffin: 'ବିସ୍କୁଟ,କଦଳି', dinner: 'ଡାଲମା(ହରଡ,ଆଳୁ,କଖାରୁ/ଭଣ୍ଡା,ବାଇଗଣ/ବିନ), ଆଚାର' }
+        ]
+      };
+
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const merged = Object.assign(deepClone(DEFAULT_STATE), parsed);
+            merged.foodExtras = Object.assign(deepClone(DEFAULT_STATE.foodExtras), parsed.foodExtras || {});
+            if (!Array.isArray(merged.foodExtras.customItems)) merged.foodExtras.customItems = [];
+            return merged;
+          }
+        } catch (e) {
+          // Storage blocked in restricted preview
+        }
+        return deepClone(DEFAULT_STATE);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota / sandbox block
+        }
+      }
+
+      let state = loadState();
+      let confirmCallback = null;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onConfirm;
+        const modal = document.getElementById('modalConfirm');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('modalConfirm');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      // Utilities
+      function getDaysInMonth(monthStr) {
+        const parts = (monthStr || '2026-10').split('-');
+        const y = parseInt(parts[0], 10) || 2026;
+        const m = parseInt(parts[1], 10) || 10;
+        return new Date(y, m, 0).getDate();
+      }
+
+      function formatMonthUpper(monthStr) {
+        const parts = (monthStr || '2026-10').split('-');
+        const y = parseInt(parts[0], 10) || 2026;
+        const m = (parseInt(parts[1], 10) || 10) - 1;
+        const names = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+        return names[m] + '-' + y;
+      }
+
+      function fmtINR(num) {
+        const n = Number(num) || 0;
+        return n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      }
+
+      function numberToIndianWords(num) {
+        const n = Math.round(Number(num) || 0);
+        if (n === 0) return 'Rupees Zero Only';
+        const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+          'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+        const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+        function twoDigits(v) {
+          if (v < 20) return ones[v];
+          return tens[Math.floor(v / 10)] + (v % 10 ? ' ' + ones[v % 10] : '');
+        }
+        function threeDigits(v) {
+          const h = Math.floor(v / 100);
+          const rem = v % 100;
+          return (h ? ones[h] + ' Hundred' + (rem ? ' ' : '') : '') + (rem ? twoDigits(rem) : '');
+        }
+
+        let rem = n;
+        const parts = [];
+        const crores = Math.floor(rem / 10000000); rem %= 10000000;
+        const lakhs = Math.floor(rem / 100000); rem %= 100000;
+        const thousands = Math.floor(rem / 1000); rem %= 1000;
+        if (crores) parts.push(twoDigits(crores) + ' Crore');
+        if (lakhs) parts.push(twoDigits(lakhs) + ' Lakh');
+        if (thousands) parts.push(twoDigits(thousands) + ' Thousand');
+        if (rem) parts.push(threeDigits(rem));
+        return 'Rupees ' + parts.join(' ') + ' Only';
+      }
+
+      function computeRatesForDays(days) {
+        const r = state.rates;
+        const mealBudget = Math.max(0, r.ceiling - (r.tiffin + r.dthMisc + r.sanitation + r.kitchen + r.toiletries));
+        const ratePerMeal = days > 0 ? Math.round((mealBudget / (days * 2)) * 100) / 100 : 0;
+        const ratePerTiffin = days > 0 ? Math.round((r.tiffin / days) * 100) / 100 : 0;
+        return { mealBudget, ratePerMeal, ratePerTiffin };
+      }
+
+      function computeAll() {
+        const daysInMonth = getDaysInMonth(state.month);
+        const { mealBudget, ratePerMeal, ratePerTiffin } = computeRatesForDays(daysInMonth);
+        const r = state.rates;
+
+        const rows = state.boarders.map((b, idx) => {
+          const d = Math.max(0, parseInt(b.days, 10) || 0);
+          const invalid = d > daysInMonth;
+          const meals = d * 2;
+          const active = d > 0;
+          const mRate = active ? ratePerMeal : 0;
+          const tRate = active ? ratePerTiffin : 0;
+          const mealPrice = active ? Math.round(meals * mRate) : 0;
+          const tiffinPrice = active ? Math.round(d * tRate) : 0;
+          const dth = active ? r.dthMisc : 0;
+          const san = active ? r.sanitation : 0;
+          const kit = active ? r.kitchen : 0;
+          const toil = active ? r.toiletries : 0;
+          const totalExp = mealPrice + tiffinPrice + dth + san + kit + toil;
+          const unspent = r.ceiling - totalExp;
+          return {
+            sl: idx + 1,
+            ...b,
+            days: d,
+            invalid,
+            meals,
+            active,
+            mRate,
+            tRate,
+            mealPrice,
+            tiffinPrice,
+            dth,
+            san,
+            kit,
+            toil,
+            totalExp,
+            unspent
+          };
+        });
+
+        function sumGroup(list) {
+          return list.reduce((acc, row) => {
+            acc.totalBoarders += 1;
+            if (row.active) acc.beneficiaries += 1;
+            acc.days += row.days;
+            acc.meals += row.meals;
+            acc.mealPrice += row.mealPrice;
+            acc.tiffinPrice += row.tiffinPrice;
+            acc.dth += row.dth;
+            acc.san += row.san;
+            acc.kit += row.kit;
+            acc.toil += row.toil;
+            acc.totalExp += row.totalExp;
+            acc.unspent += row.unspent;
+            return acc;
+          }, {
+            totalBoarders: 0, beneficiaries: 0, days: 0, meals: 0,
+            mealPrice: 0, tiffinPrice: 0, dth: 0, san: 0, kit: 0, toil: 0, totalExp: 0, unspent: 0
+          });
+        }
+
+        const totals = sumGroup(rows);
+        const stSummary = sumGroup(rows.filter(x => x.caste === 'ST'));
+        const scSummary = sumGroup(rows.filter(x => x.caste === 'SC'));
+
+        // Expenditure breakdown
+        const benef = totals.beneficiaries;
+        const miscExp = benef * r.miscPart;
+        const dthOnlyExp = benef * r.dthPart;
+        const toilExp = benef * r.toiletries;
+        const sanExp = benef * r.sanitation;
+        const kitExp = benef * r.kitchen;
+        const nonFoodTotal = miscExp + dthOnlyExp + toilExp + sanExp + kitExp;
+        const balanceMealTiffin = totals.totalExp - nonFoodTotal;
+
+        const riceQty = totals.days * 0.5;
+        const riceAmt = Math.round(riceQty * r.riceRate);
+        const chickenQty = Math.max(0, Number(state.foodExtras.chickenQty) || 0);
+        const chickenRate = Math.max(0, Number(state.foodExtras.chickenRate) || 0);
+        const chickenAmt = Math.round(chickenQty * chickenRate);
+        const kathaBundles = Math.max(0, Number(state.foodExtras.kathaBundles) || 0);
+        const kathaRate = Math.max(0, Number(state.foodExtras.kathaRate) || 0);
+        const kathaAmt = Math.round(kathaBundles * kathaRate);
+        const customFoodItems = Array.isArray(state.foodExtras.customItems) ? state.foodExtras.customItems : [];
+        const customFoodTotal = customFoodItems.reduce((sum, it) => sum + Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0)), 0);
+        const foodFixedDeductions = riceAmt + chickenAmt + kathaAmt + customFoodTotal;
+        const groceryBalance = balanceMealTiffin - foodFixedDeductions;
+
+        const groceryActual = Math.round(
+          state.groceryVoucher.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.rate) || 0), 0) * 100
+        ) / 100;
+
+        return {
+          daysInMonth, mealBudget, ratePerMeal, ratePerTiffin,
+          rows, totals, stSummary, scSummary,
+          expnd: {
+            benef, miscExp, dthOnlyExp, toilExp, sanExp, kitExp, nonFoodTotal,
+            balanceMealTiffin, riceQty, riceAmt, chickenQty, chickenRate, chickenAmt,
+            kathaAmt, kathaBundles, kathaRate, customFoodItems, customFoodTotal,
+            foodFixedDeductions, groceryBalance, groceryActual
+          }
+        };
+      }
+
+      function renderHeaders(calc) {
+        const s = state.school;
+        const r = state.rates;
+        const mUpper = formatMonthUpper(state.month);
+
+        document.getElementById('headerSchoolTitle').textContent = s.name + ' — P.M.S. Calculator';
+        document.getElementById('monthPicker').value = state.month;
+        document.getElementById('daysInMonthBadge').textContent = calc.daysInMonth + 'd';
+        document.getElementById('bulkDaysInput').max = calc.daysInMonth;
+
+        // KPIs
+        document.getElementById('kpiActive').textContent = calc.totals.beneficiaries;
+        document.getElementById('kpiTotalBoarders').textContent = '/ ' + calc.totals.totalBoarders + ' total';
+        document.getElementById('kpiMeals').textContent = fmtINR(calc.totals.meals);
+        document.getElementById('kpiDays').textContent = '(' + fmtINR(calc.totals.days) + ' days)';
+        document.getElementById('kpiMealRate').textContent = '₹' + calc.ratePerMeal.toFixed(2);
+        document.getElementById('kpiTiffinRate').textContent = '/ ₹' + calc.ratePerTiffin.toFixed(2);
+        document.getElementById('kpiTotalExp').textContent = '₹' + fmtINR(calc.totals.totalExp);
+        document.getElementById('kpiUnspent').textContent = '₹' + fmtINR(calc.totals.unspent);
+
+        // PMS header
+        document.getElementById('pmsPrintTitle').textContent = 'P.M.S. CALCULATION SHEET FOR GIRLS BOARDERS OF ' + s.name.toUpperCase();
+        document.getElementById('pmsMonthLabel').textContent = 'Month: ' + mUpper;
+        document.getElementById('pmsAddressLabel').textContent = s.address;
+        document.getElementById('pmsDaysLabel').textContent = 'Days in Month: ' + calc.daysInMonth;
+        const fSummary = `Meal Amount for the Month = ${r.ceiling.toFixed(2)} - (Tiffin/Breakfast ${r.tiffin.toFixed(2)} + DTH & Misc. Exp. ${r.dthMisc.toFixed(2)} + Sanitation ${r.sanitation.toFixed(2)} + Kitchen Mng. ${r.kitchen.toFixed(2)} + Toiletries(Girl) ${r.toiletries.toFixed(2)}) = ${calc.mealBudget.toFixed(2)}`;
+        document.getElementById('pmsFormulaSummary').textContent = fSummary;
+        document.getElementById('pmsResolutionText').textContent = s.resolution;
+        document.getElementById('pmsWeoCopy').textContent = `Copy to Welfare Extension Officer, ${s.weoBlock} for kind information and necessary action.`;
+        document.getElementById('pmsSignTitle').textContent = s.headTitle;
+        document.getElementById('pmsSignSchool').textContent = s.name;
+        document.getElementById('pmsSignDist').textContent = 'Dist.-' + s.district;
+
+        // Abstract header
+        document.getElementById('absPrintTitle').textContent = `ABSTRACT OF P.M.S. CALCULATION OF ST/SC GIRLS BOARDERS FOR ${mUpper}`;
+        document.getElementById('absSchoolSub').textContent = `${s.name.toUpperCase()}, ${s.address}`;
+        document.getElementById('absFormulaSummary').textContent = fSummary;
+        document.getElementById('absResolutionText').textContent = s.resolution;
+        document.getElementById('absSignTitle').textContent = s.headTitle;
+        document.getElementById('absSignSchool').textContent = s.name;
+        document.getElementById('absSignDist').textContent = 'Dist.-' + s.district;
+
+        // Voucher & Menu subtitles
+        document.getElementById('voucherMonthPill').textContent = mUpper;
+        document.getElementById('menuSchoolSub').textContent = `${s.name}, ${s.address}`;
+      }
+
+      function renderPmsTable(calc) {
+        const q = (document.getElementById('searchBoarder').value || '').trim().toLowerCase();
+        const clsFilter = document.getElementById('filterClass').value;
+        const casteFilter = document.getElementById('filterCaste').value;
+
+        const filtered = calc.rows.filter(row => {
+          if (q && !row.name.toLowerCase().includes(q)) return false;
+          if (clsFilter !== 'ALL' && row.class !== clsFilter) return false;
+          if (casteFilter !== 'ALL' && row.caste !== casteFilter) return false;
+          return true;
+        });
+
+        const tbody = document.getElementById('pmsTableBody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="17" class="text-center text-xs text-slate-500 py-8">${state.boarders.length === 0 ? 'No boarders added yet. Click <strong>Add Boarder</strong> above to start your school list.' : 'No boarders match your search or filter.'}</td></tr>`;
+          updatePmsTotalsOnly(calc);
+          return;
+        }
+        tbody.innerHTML = filtered.map((row, fIdx) => `
+          <tr data-row-id="${row.id}" draggable="true" data-drag-list="boarders" data-drag-id="${row.id}">
+            <td class="text-center text-slate-500">
+              <span class="inline-flex items-center gap-1">
+                <i data-lucide="grip-vertical" class="no-print drag-handle w-3.5 h-3.5 text-slate-400"></i>
+                <span>${row.sl}</span>
+              </span>
+            </td>
+            <td class="font-medium text-slate-900">${escapeHtml(row.name)}</td>
+            <td class="text-center">${escapeHtml(row.class)}</td>
+            <td class="text-center">
+              <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${row.caste === 'ST' ? 'bg-teal-50 text-teal-800' : 'bg-indigo-50 text-indigo-800'}">${escapeHtml(row.caste)}</span>
+            </td>
+            <td class="text-center">
+              <input type="number" min="0" max="${calc.daysInMonth}" value="${row.days}"
+                data-boarder-days="${row.id}"
+                class="input-cell ${row.invalid ? 'invalid' : ''}" />
+            </td>
+            <td class="text-center" data-cell="meals">${row.invalid ? '<span class="text-rose-600 font-bold">CHECK</span>' : row.meals}</td>
+            <td class="text-right text-slate-600" data-cell="mRate">${row.mRate.toFixed(2)}</td>
+            <td class="text-right text-slate-600" data-cell="tRate">${row.tRate.toFixed(2)}</td>
+            <td class="text-right" data-cell="mealPrice">${fmtINR(row.mealPrice)}</td>
+            <td class="text-right" data-cell="tiffinPrice">${fmtINR(row.tiffinPrice)}</td>
+            <td class="text-right" data-cell="dth">${fmtINR(row.dth)}</td>
+            <td class="text-right" data-cell="san">${fmtINR(row.san)}</td>
+            <td class="text-right" data-cell="kit">${fmtINR(row.kit)}</td>
+            <td class="text-right" data-cell="toil">${fmtINR(row.toil)}</td>
+            <td class="text-right font-semibold text-emerald-800 bg-emerald-50/40" data-cell="totalExp">${fmtINR(row.totalExp)}</td>
+            <td class="text-right font-medium text-amber-800 bg-amber-50/40" data-cell="unspent">${fmtINR(row.unspent)}</td>
+            <td class="no-print text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-0.5">
+                <button type="button" data-move-list="boarders" data-move-id="${row.id}" data-move-dir="-1" title="Move up"
+                  class="text-slate-400 hover:text-teal-700 p-0.5 rounded transition ${fIdx === 0 ? 'opacity-30 pointer-events-none' : ''}">
+                  <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-move-list="boarders" data-move-id="${row.id}" data-move-dir="1" title="Move down"
+                  class="text-slate-400 hover:text-teal-700 p-0.5 rounded transition ${fIdx === filtered.length - 1 ? 'opacity-30 pointer-events-none' : ''}">
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-delete-boarder="${row.id}" title="Remove boarder"
+                  class="text-slate-400 hover:text-rose-600 p-0.5 rounded transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        updatePmsTotalsOnly(calc);
+      }
+
+      function updatePmsTotalsOnly(calc) {
+        const t = calc.totals;
+        document.getElementById('footDays').textContent = fmtINR(t.days);
+        document.getElementById('footMeals').textContent = fmtINR(t.meals);
+        document.getElementById('footMealPrice').textContent = fmtINR(t.mealPrice);
+        document.getElementById('footTiffinPrice').textContent = fmtINR(t.tiffinPrice);
+        document.getElementById('footDth').textContent = fmtINR(t.dth);
+        document.getElementById('footSanitation').textContent = fmtINR(t.san);
+        document.getElementById('footKitchen').textContent = fmtINR(t.kit);
+        document.getElementById('footToiletries').textContent = fmtINR(t.toil);
+        document.getElementById('footTotalExp').textContent = fmtINR(t.totalExp);
+        document.getElementById('footUnspent').textContent = fmtINR(t.unspent);
+
+        const words = numberToIndianWords(t.totalExp);
+        document.getElementById('pmsAmountWords').textContent = words;
+        document.getElementById('absAmountWords').textContent = words;
+      }
+
+      function renderAbstract(calc) {
+        const mUpper = formatMonthUpper(state.month);
+        const s = calc.stSummary;
+        const c = calc.scSummary;
+        const t = calc.totals;
+
+        const rowHtml = (label, g, isTotal, showMonth) => `
+          <tr class="${isTotal ? 'bg-slate-100 font-bold text-slate-900' : ''}">
+            <td class="text-center">${showMonth ? mUpper : ''}</td>
+            <td class="font-semibold">${label}</td>
+            <td class="text-center">${g.totalBoarders}</td>
+            <td class="text-center">${g.beneficiaries}</td>
+            <td class="text-center">${fmtINR(g.days)}</td>
+            <td class="text-center">${fmtINR(g.meals)}</td>
+            <td class="text-right">${fmtINR(g.mealPrice)}</td>
+            <td class="text-right">${fmtINR(g.tiffinPrice)}</td>
+            <td class="text-right">${fmtINR(g.dth)}</td>
+            <td class="text-right">${fmtINR(g.san)}</td>
+            <td class="text-right">${fmtINR(g.kit)}</td>
+            <td class="text-right">${fmtINR(g.toil)}</td>
+            <td class="text-right text-emerald-800 ${isTotal ? 'bg-emerald-50' : ''}">${fmtINR(g.totalExp)}</td>
+            <td class="text-right text-amber-800 ${isTotal ? 'bg-amber-50' : ''}">${fmtINR(g.unspent)}</td>
+          </tr>
+        `;
+
+        document.getElementById('abstractTableBody').innerHTML =
+          rowHtml('ST GIRLS', s, false, true) +
+          rowHtml('SC GIRLS', c, false, false) +
+          rowHtml('TOTAL', t, true, false);
+      }
+
+      function updateGroceryMatchUI(e) {
+        const diff = Math.round((e.groceryBalance - e.groceryActual) * 100) / 100;
+        const matched = Math.abs(diff) < 0.01;
+        const label = matched ? 'Matched' : (diff > 0 ? 'Diff: +₹' + fmtINR(diff) : 'Diff: -₹' + fmtINR(Math.abs(diff)));
+        const badgeCls = matched
+          ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : (diff > 0
+            ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200'
+            : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200');
+
+        const topTarget = document.getElementById('groceryTargetTop');
+        const botTarget = document.getElementById('groceryTargetBottom');
+        const topBadge = document.getElementById('groceryTopMatchBadge');
+        const botBadge = document.getElementById('groceryBottomMatchBadge');
+        const botRow = document.getElementById('groceryBottomMatchRow');
+        const totalEl = document.getElementById('groceryVoucherTotal');
+
+        if (topTarget) topTarget.textContent = '₹' + fmtINR(e.groceryBalance);
+        if (botTarget) botTarget.textContent = '₹' + fmtINR(e.groceryBalance);
+        if (totalEl) totalEl.textContent = '₹' + fmtINR(e.groceryActual);
+        if (topBadge) { topBadge.className = badgeCls; topBadge.textContent = label; }
+        if (botBadge) { botBadge.className = badgeCls; botBadge.textContent = label; }
+        if (botRow) {
+          botRow.className = matched
+            ? 'bg-emerald-50/70 font-semibold text-emerald-900'
+            : (diff > 0 ? 'bg-amber-50/70 font-semibold text-amber-900' : 'bg-rose-50/70 font-semibold text-rose-900');
+        }
+      }
+
+      function renderVouchers(calc) {
+        const e = calc.expnd;
+        const r = state.rates;
+
+        const customRowsHtml = e.customFoodItems.map((it, cIdx) => {
+          const amt = Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0));
+          return `
+            <tr data-expnd-custom-id="${it.id}" draggable="true" data-drag-list="customFood" data-drag-id="${it.id}">
+              <td>
+                <div class="flex items-center gap-1">
+                  <i data-lucide="grip-vertical" class="no-print drag-handle w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  <input type="text" value="${escapeHtml(it.name)}" data-expnd-custom="${it.id}" data-expnd-field="name"
+                    class="print-plain-input w-full text-xs font-medium text-slate-900 bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-600 rounded px-1 py-0.5" />
+                </div>
+              </td>
+              <td class="text-center">
+                <input type="number" step="0.5" min="0" value="${it.qty}" data-expnd-custom="${it.id}" data-expnd-field="qty" class="input-cell" />
+              </td>
+              <td class="text-center">
+                <input type="number" step="1" min="0" value="${it.rate}" data-expnd-custom="${it.id}" data-expnd-field="rate" class="input-cell" />
+              </td>
+              <td class="text-right font-medium" data-expnd-custom-amt="${it.id}">${fmtINR(amt)}</td>
+              <td class="no-print text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-0.5">
+                  <button type="button" data-move-list="customFood" data-move-id="${it.id}" data-move-dir="-1" title="Move up"
+                    class="text-slate-400 hover:text-teal-700 p-0.5 ${cIdx === 0 ? 'opacity-30 pointer-events-none' : ''}">
+                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-move-list="customFood" data-move-id="${it.id}" data-move-dir="1" title="Move down"
+                    class="text-slate-400 hover:text-teal-700 p-0.5 ${cIdx === e.customFoodItems.length - 1 ? 'opacity-30 pointer-events-none' : ''}">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-expnd-custom-del="${it.id}" title="Delete item" class="text-slate-400 hover:text-rose-600 p-0.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('expndTableBody').innerHTML = `
+          <tr class="bg-teal-50/70 font-bold text-teal-900">
+            <td>Total P.M.S. Expenditure (${formatMonthUpper(state.month)})</td>
+            <td class="text-center">${e.benef}</td>
+            <td class="text-center">—</td>
+            <td class="text-right">₹${fmtINR(calc.totals.totalExp)}</td>
+            <td class="no-print"></td>
+          </tr>
+          <tr><td>Misc. (Soap, Oil, Shampoo)</td><td class="text-center">${e.benef}</td><td class="text-right">${r.miscPart}</td><td class="text-right">${fmtINR(e.miscExp)}</td><td class="no-print"></td></tr>
+          <tr><td>DTH Recharge</td><td class="text-center">${e.benef}</td><td class="text-right">${r.dthPart}</td><td class="text-right">${fmtINR(e.dthOnlyExp)}</td><td class="no-print"></td></tr>
+          <tr><td>Toiletries etc. (For Girls)</td><td class="text-center">${e.benef}</td><td class="text-right">${r.toiletries}</td><td class="text-right">${fmtINR(e.toilExp)}</td><td class="no-print"></td></tr>
+          <tr><td>Sanitation</td><td class="text-center">${e.benef}</td><td class="text-right">${r.sanitation}</td><td class="text-right">${fmtINR(e.sanExp)}</td><td class="no-print"></td></tr>
+          <tr><td>Kitchen Mng. &amp; Transport</td><td class="text-center">${e.benef}</td><td class="text-right">${r.kitchen}</td><td class="text-right">${fmtINR(e.kitExp)}</td><td class="no-print"></td></tr>
+          <tr class="bg-slate-100 font-semibold"><td colspan="3">Total Non-Food Expenditure</td><td class="text-right">₹${fmtINR(e.nonFoodTotal)}</td><td class="no-print"></td></tr>
+          <tr class="bg-emerald-50/60 font-bold text-emerald-900"><td colspan="3">Balance for Meal &amp; Tiffin</td><td class="text-right">₹${fmtINR(e.balanceMealTiffin)}</td><td class="no-print"></td></tr>
+          <tr>
+            <td>Rice (Days Present × 0.5 kg)</td>
+            <td class="text-center">${e.riceQty} kg</td>
+            <td class="text-right">${r.riceRate}</td>
+            <td class="text-right">${fmtINR(e.riceAmt)}</td>
+            <td class="no-print"></td>
+          </tr>
+          <tr>
+            <td class="font-medium text-slate-900">Chicken / Fish Voucher (kg)</td>
+            <td class="text-center">
+              <input type="number" step="0.5" min="0" value="${e.chickenQty}" data-expnd-food="chickenQty" class="input-cell" />
+            </td>
+            <td class="text-center">
+              <input type="number" step="1" min="0" value="${e.chickenRate}" data-expnd-food="chickenRate" class="input-cell" />
+            </td>
+            <td class="text-right font-semibold" id="expndChickenAmt">${fmtINR(e.chickenAmt)}</td>
+            <td class="no-print"></td>
+          </tr>
+          <tr>
+            <td class="font-medium text-slate-900">Firewood / Katha Voucher</td>
+            <td class="text-center">
+              <input type="number" step="1" min="0" value="${e.kathaBundles}" data-expnd-food="kathaBundles" class="input-cell" />
+            </td>
+            <td class="text-center">
+              <input type="number" step="1" min="0" value="${e.kathaRate}" data-expnd-food="kathaRate" class="input-cell" />
+            </td>
+            <td class="text-right font-semibold" id="expndKathaAmt">${fmtINR(e.kathaAmt)}</td>
+            <td class="no-print"></td>
+          </tr>
+          ${customRowsHtml}
+          <tr class="bg-slate-100 font-semibold"><td colspan="3">Total Food Deductions (Rice + Chicken/Fish + Firewood${e.customFoodItems.length ? ' + Other' : ''})</td><td class="text-right" id="expndFoodDedTotal">₹${fmtINR(e.foodFixedDeductions)}</td><td class="no-print"></td></tr>
+          <tr class="bg-amber-50 font-bold text-amber-900"><td colspan="3">Net Balance for Grocery Voucher</td><td class="text-right" id="expndGroceryNet">₹${fmtINR(e.groceryBalance)}</td><td class="no-print"></td></tr>
+        `;
+
+        // Update Grocery Voucher-1 Top & Bottom Match Badges
+        updateGroceryMatchUI(e);
+
+        // Grocery Voucher-1 Table
+        const q = (document.getElementById('searchVoucherItem').value || '').trim().toLowerCase();
+        const items = state.groceryVoucher.filter(it => !q || it.product.toLowerCase().includes(q));
+        document.getElementById('groceryVoucherBody').innerHTML = items.map((it, idx) => {
+          const lineTotal = Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0) * 100) / 100;
+          return `
+            <tr draggable="true" data-drag-list="grocery" data-drag-id="${it.id}">
+              <td class="text-center text-slate-500">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="grip-vertical" class="no-print drag-handle w-3.5 h-3.5 text-slate-400"></i>
+                  <span>${idx + 1}</span>
+                </span>
+              </td>
+              <td>
+                <input type="text" value="${escapeHtml(it.product)}" data-gv-field="product" data-gv-id="${it.id}"
+                  class="print-plain-input w-full text-xs font-medium text-slate-900 bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-600 rounded px-1 py-0.5" />
+              </td>
+              <td class="text-center">
+                <input type="number" step="0.01" min="0" value="${it.qty}" data-gv-field="qty" data-gv-id="${it.id}" class="input-cell" />
+              </td>
+              <td class="text-center">
+                <input type="number" step="0.5" min="0" value="${it.rate}" data-gv-field="rate" data-gv-id="${it.id}" class="input-cell" />
+              </td>
+              <td class="text-right font-semibold text-slate-900" data-gv-total="${it.id}">${fmtINR(lineTotal)}</td>
+              <td class="no-print text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-0.5">
+                  <button type="button" data-move-list="grocery" data-move-id="${it.id}" data-move-dir="-1" title="Move up"
+                    class="text-slate-400 hover:text-teal-700 p-0.5 rounded transition ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">
+                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-move-list="grocery" data-move-id="${it.id}" data-move-dir="1" title="Move down"
+                    class="text-slate-400 hover:text-teal-700 p-0.5 rounded transition ${idx === items.length - 1 ? 'opacity-30 pointer-events-none' : ''}">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-gv-del="${it.id}" title="Delete item" class="text-slate-400 hover:text-rose-600 p-0.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Non-Food Voucher Cards (with Add Item, editable item name & delete)
+        const groups = [
+          { key: 'dthMisc', title: 'DTH & Misc. (Soap, Oil, Shampoo)', target: e.miscExp + e.dthOnlyExp, badge: `₹${r.dthMisc}/std` },
+          { key: 'toiletries', title: 'Toiletries (For Girls)', target: e.toilExp, badge: `₹${r.toiletries}/std` },
+          { key: 'sanitation', title: 'Sanitation Materials', target: e.sanExp, badge: `₹${r.sanitation}/std` },
+          { key: 'kitchen', title: 'Kitchen Mng. & Transport', target: e.kitExp, badge: `₹${r.kitchen}/std` }
+        ];
+
+        document.getElementById('nonFoodVouchersGrid').innerHTML = groups.map(g => {
+          const list = state.nonFoodVouchers[g.key];
+          const sum = list.reduce((acc, it) => acc + Math.floor((Number(it.qty) || 0) * (Number(it.rate) || 0)), 0);
+          const matched = Math.abs(g.target - sum) < 1;
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900">${g.title}</h4>
+                  <span class="text-[11px] text-slate-500">Allocated: ₹${fmtINR(g.target)} (${g.badge})</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${matched ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+                    ${matched ? 'Matched' : 'Diff: ₹' + fmtINR(g.target - sum)}
+                  </span>
+                  <button type="button" data-nf-add="${g.key}"
+                    class="no-print inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold transition">
+                    <i data-lucide="plus" class="w-3 h-3"></i>
+                    <span>Add</span>
+                  </button>
+                </div>
+              </div>
+              <table class="sheet-table w-full border-collapse tabular-nums">
+                <thead>
+                  <tr>
+                    <th class="text-left">Item</th>
+                    <th class="text-center w-16">Qty</th>
+                    <th class="text-center w-16">Rate</th>
+                    <th class="text-right w-20">Total</th>
+                    <th class="no-print text-center w-20">Order / Del</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map((it, idx) => `
+                    <tr draggable="true" data-drag-list="nf:${g.key}" data-drag-id="${idx}">
+                      <td>
+                        <div class="flex items-center gap-1">
+                          <i data-lucide="grip-vertical" class="no-print drag-handle w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                          <input type="text" value="${escapeHtml(it.product)}" data-nf-group="${g.key}" data-nf-idx="${idx}" data-nf-field="product"
+                            class="print-plain-input w-full text-xs text-slate-800 bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-600 rounded px-1 py-0.5" />
+                        </div>
+                      </td>
+                      <td><input type="number" step="0.5" min="0" value="${it.qty}" data-nf-group="${g.key}" data-nf-idx="${idx}" data-nf-field="qty" class="input-cell" /></td>
+                      <td><input type="number" step="0.5" min="0" value="${it.rate}" data-nf-group="${g.key}" data-nf-idx="${idx}" data-nf-field="rate" class="input-cell" /></td>
+                      <td class="text-right font-medium">${fmtINR(Math.floor((Number(it.qty) || 0) * (Number(it.rate) || 0)))}</td>
+                      <td class="no-print text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-0.5">
+                          <button type="button" data-move-list="nf:${g.key}" data-move-id="${idx}" data-move-dir="-1" title="Move up"
+                            class="text-slate-400 hover:text-teal-700 p-0.5 ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">
+                            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" data-move-list="nf:${g.key}" data-move-id="${idx}" data-move-dir="1" title="Move down"
+                            class="text-slate-400 hover:text-teal-700 p-0.5 ${idx === list.length - 1 ? 'opacity-30 pointer-events-none' : ''}">
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" data-nf-del-group="${g.key}" data-nf-del-idx="${idx}" title="Delete item" class="text-slate-400 hover:text-rose-600 p-0.5">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-100 font-bold">
+                    <td colspan="3" class="text-right text-xs">Total</td>
+                    <td class="text-right">₹${fmtINR(sum)}</td>
+                    <td class="no-print"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function autoResizeMenuTextareas() {
+        document.querySelectorAll('#panel-menu textarea[data-menu-idx]').forEach(ta => {
+          ta.style.height = 'auto';
+          if (ta.scrollHeight > 0) {
+            ta.style.height = ta.scrollHeight + 'px';
+          }
+        });
+      }
+
+      const ENGLISH_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+      function renderMenu() {
+        const q = (document.getElementById('searchMenu')?.value || '').trim().toLowerCase();
+        const taCls = 'print-plain-input w-full text-xs leading-relaxed text-slate-900 bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-600 rounded p-1 resize-none overflow-hidden';
+
+        const indexed = state.menu.map((m, idx) => ({
+          m,
+          idx,
+          dayEn: m.dayEn || ENGLISH_DAYS[idx] || ''
+        }));
+
+        const filtered = indexed.filter(({ m, dayEn }) => {
+          if (!q) return true;
+          const hay = [m.day, dayEn, m.breakfast, m.lunch, m.tiffin, m.dinner].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        const countEl = document.getElementById('menuSearchCount');
+        if (countEl) countEl.textContent = `Showing ${filtered.length} of ${state.menu.length} days`;
+
+        if (filtered.length === 0) {
+          document.getElementById('menuTableBody').innerHTML = '<tr><td colspan="5" class="text-center text-xs text-slate-500 py-6">No matching day or dish found.</td></tr>';
+          document.getElementById('menuMobileCards').innerHTML = '<div class="text-center text-xs text-slate-500 py-6 bg-slate-50 rounded-xl border border-slate-200">No matching day or dish found.</div>';
+          return;
+        }
+
+        document.getElementById('menuTableBody').innerHTML = filtered.map(({ m, idx, dayEn }) => `
+          <tr>
+            <td class="font-bold text-center bg-slate-50 text-slate-900 align-top">
+              <div>${escapeHtml(m.day)}</div>
+              <div class="text-[11px] font-medium text-teal-700">${escapeHtml(dayEn)}</div>
+            </td>
+            <td class="align-top"><textarea rows="1" data-menu-idx="${idx}" data-menu-field="breakfast" class="${taCls}">${escapeHtml(m.breakfast)}</textarea></td>
+            <td class="align-top"><textarea rows="1" data-menu-idx="${idx}" data-menu-field="lunch" class="${taCls}">${escapeHtml(m.lunch)}</textarea></td>
+            <td class="align-top"><textarea rows="1" data-menu-idx="${idx}" data-menu-field="tiffin" class="${taCls}">${escapeHtml(m.tiffin)}</textarea></td>
+            <td class="align-top"><textarea rows="1" data-menu-idx="${idx}" data-menu-field="dinner" class="${taCls}">${escapeHtml(m.dinner)}</textarea></td>
+          </tr>
+        `).join('');
+
+        const mealsMeta = [
+          { key: 'breakfast', label: 'ସକଳ ଜଳଖିଆ (6:45–7:30 AM)' },
+          { key: 'lunch', label: 'ଦିବା ଭୋଜନ (8:15–9:15 AM)' },
+          { key: 'tiffin', label: 'ଅପରାହ୍ନ ଜଳଖିଆ (4:15–5:00 PM)' },
+          { key: 'dinner', label: 'ରାତ୍ରୀ ଭୋଜନ (8:30–9:00 PM)' }
+        ];
+        document.getElementById('menuMobileCards').innerHTML = filtered.map(({ m, idx, dayEn }) => `
+          <div class="rounded-xl border border-slate-200 overflow-hidden bg-white shadow-sm">
+            <div class="bg-teal-50 border-b border-teal-100 px-3 py-2 flex items-center justify-between">
+              <span class="font-bold text-sm text-teal-900">${escapeHtml(m.day)}</span>
+              <span class="text-xs font-semibold text-teal-700">${escapeHtml(dayEn)}</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${mealsMeta.map(ml => `
+                <div class="px-3 py-2">
+                  <div class="text-[11px] font-semibold text-slate-500 mb-0.5">${ml.label}</div>
+                  <textarea rows="1" data-menu-idx="${idx}" data-menu-field="${ml.key}" class="${taCls}">${escapeHtml(m[ml.key])}</textarea>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        requestAnimationFrame(autoResizeMenuTextareas);
+      }
+
+      function renderSettings(calc) {
+        const s = state.school;
+        const r = state.rates;
+        document.getElementById('setSchoolName').value = s.name;
+        document.getElementById('setAddress').value = s.address;
+        document.getElementById('setDistrict').value = s.district;
+        document.getElementById('setWeoBlock').value = s.weoBlock;
+        document.getElementById('setResolution').value = s.resolution;
+
+        document.getElementById('setCeiling').value = r.ceiling;
+        document.getElementById('setTiffin').value = r.tiffin;
+        document.getElementById('setDthMisc').value = r.dthMisc;
+        document.getElementById('setSanitation').value = r.sanitation;
+        document.getElementById('setKitchen').value = r.kitchen;
+        document.getElementById('setToiletries').value = r.toiletries;
+        document.getElementById('setKathaRate').value = r.kathaPerStd;
+        document.getElementById('setRiceRate').value = r.riceRate;
+        document.getElementById('setMealBudgetPreview').textContent = '₹' + fmtINR(calc.mealBudget);
+
+        document.getElementById('ratePreviewBody').innerHTML = [28, 29, 30, 31].map(d => {
+          const c = computeRatesForDays(d);
+          const isCurrent = d === calc.daysInMonth;
+          return `
+            <tr class="${isCurrent ? 'bg-teal-50 font-bold text-teal-900' : ''}">
+              <td>${d} Days ${isCurrent ? '(Selected)' : ''}</td>
+              <td>${d * 2}</td>
+              <td>₹${c.ratePerMeal.toFixed(2)}</td>
+              <td>₹${c.ratePerTiffin.toFixed(2)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        const calc = computeAll();
+        renderHeaders(calc);
+        renderPmsTable(calc);
+        renderAbstract(calc);
+        renderVouchers(calc);
+        renderMenu();
+        renderSettings(calc);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        saveState();
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          const isActive = panel.id === 'panel-' + tabName;
+          panel.classList.toggle('hidden', !isActive);
+          panel.classList.toggle('active-panel', isActive);
+        });
+        if (tabName === 'menu') {
+          requestAnimationFrame(autoResizeMenuTextareas);
+        }
+      }
+
+      function syncNonFoodPerBeneficiary(benef) {
+        ['dthMisc', 'toiletries'].forEach(g => {
+          state.nonFoodVouchers[g].forEach(it => {
+            if (it.perBeneficiary) it.qty = benef;
+          });
+        });
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('monthPicker').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        state.month = e.target.value;
+        saveState();
+        renderAll();
+        showToast('Updated month to ' + formatMonthUpper(state.month));
+      });
+
+      document.getElementById('btnPrint').addEventListener('click', () => {
+        if (state.activeTab === 'settings') {
+          switchTab('pms');
+        }
+        window.print();
+      });
+
+      // PMS Filters
+      ['searchBoarder', 'filterClass', 'filterCaste'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          renderPmsTable(computeAll());
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+
+      // Inline Days Present Editing (preserves focus!)
+      document.getElementById('pmsTableBody').addEventListener('input', (e) => {
+        const inp = e.target.closest('input[data-boarder-days]');
+        if (!inp) return;
+        const id = parseInt(inp.dataset.boarderDays, 10);
+        const val = parseInt(inp.value, 10);
+        const boarder = state.boarders.find(b => b.id === id);
+        if (!boarder) return;
+        boarder.days = isNaN(val) ? 0 : Math.max(0, val);
+        const calc = computeAll();
+        syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
+        saveState();
+
+        const row = calc.rows.find(r => r.id === id);
+        const tr = inp.closest('tr');
+        if (row && tr) {
+          inp.classList.toggle('invalid', row.invalid);
+          tr.querySelector('[data-cell="meals"]').innerHTML = row.invalid ? '<span class="text-rose-600 font-bold">CHECK</span>' : row.meals;
+          tr.querySelector('[data-cell="mRate"]').textContent = row.mRate.toFixed(2);
+          tr.querySelector('[data-cell="tRate"]').textContent = row.tRate.toFixed(2);
+          tr.querySelector('[data-cell="mealPrice"]').textContent = fmtINR(row.mealPrice);
+          tr.querySelector('[data-cell="tiffinPrice"]').textContent = fmtINR(row.tiffinPrice);
+          tr.querySelector('[data-cell="dth"]').textContent = fmtINR(row.dth);
+          tr.querySelector('[data-cell="san"]').textContent = fmtINR(row.san);
+          tr.querySelector('[data-cell="kit"]').textContent = fmtINR(row.kit);
+          tr.querySelector('[data-cell="toil"]').textContent = fmtINR(row.toil);
+          tr.querySelector('[data-cell="totalExp"]').textContent = fmtINR(row.totalExp);
+          tr.querySelector('[data-cell="unspent"]').textContent = fmtINR(row.unspent);
+        }
+        renderHeaders(calc);
+        updatePmsTotalsOnly(calc);
+        renderAbstract(calc);
+        renderVouchers(calc);
+      });
+
+      // Delete Boarder
+      document.getElementById('pmsTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-delete-boarder]');
+        if (!btn) return;
+        const id = parseInt(btn.dataset.deleteBoarder, 10);
+        const b = state.boarders.find(x => x.id === id);
+        if (!b) return;
+        openConfirm('Remove Boarder', `Remove "${b.name}" (Class ${b.class}) from the PMS list?`, () => {
+          state.boarders = state.boarders.filter(x => x.id !== id);
+          const calc = computeAll();
+          syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
+          saveState();
+          renderAll();
+          showToast('Removed ' + b.name);
+        });
+      });
+
+      // Bulk Days Apply
+      document.getElementById('btnApplyBulkDays').addEventListener('click', () => {
+        const daysInMonth = getDaysInMonth(state.month);
+        const val = parseInt(document.getElementById('bulkDaysInput').value, 10);
+        if (isNaN(val) || val < 0 || val > daysInMonth) {
+          showToast(`Enter a valid number between 0 and ${daysInMonth}`);
+          return;
+        }
+        state.boarders.forEach(b => {
+          if (b.days > 0) b.days = val;
+        });
+        saveState();
+        renderAll();
+        showToast(`Updated all active boarders to ${val} days`);
+      });
+
+      // Add Boarder Modal
+      const addModal = document.getElementById('modalAddBoarder');
+      function closeAddModal() {
+        addModal.classList.add('hidden');
+        addModal.classList.remove('flex');
+      }
+      document.getElementById('btnAddBoarderOpen').addEventListener('click', () => {
+        document.getElementById('newBoarderDays').max = getDaysInMonth(state.month);
+        addModal.classList.remove('hidden');
+        addModal.classList.add('flex');
+        document.getElementById('newBoarderName').focus();
+      });
+      document.getElementById('btnCloseAddModal').addEventListener('click', closeAddModal);
+      document.getElementById('btnCancelAddModal').addEventListener('click', closeAddModal);
+
+      document.getElementById('formAddBoarder').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newBoarderName').value.trim();
+        const cls = document.getElementById('newBoarderClass').value;
+        const caste = document.getElementById('newBoarderCaste').value;
+        const days = Math.max(0, parseInt(document.getElementById('newBoarderDays').value, 10) || 0);
+        if (!name) return;
+        const nextId = state.boarders.reduce((m, b) => Math.max(m, b.id), 0) + 1;
+        state.boarders.push({ id: nextId, name, class: cls, caste, days });
+        const calc = computeAll();
+        syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
+        saveState();
+        renderAll();
+        e.target.reset();
+        closeAddModal();
+        showToast('Added boarder: ' + name);
+      });
+
+      // Confirm Modal buttons
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirm();
+      });
+
+      // Expenditure Breakdown Controls (Inline Chicken/Fish, Firewood/Katha & Custom Food Items)
+      document.getElementById('btnAddExpndItem').addEventListener('click', () => {
+        if (!Array.isArray(state.foodExtras.customItems)) state.foodExtras.customItems = [];
+        const nextId = state.foodExtras.customItems.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+        state.foodExtras.customItems.push({ id: nextId, name: 'New Food Voucher', qty: 1, rate: 0 });
+        saveState();
+        renderVouchers(computeAll());
+        if (window.lucide) window.lucide.createIcons();
+        showToast('Added new item to Expenditure Breakdown');
+      });
+
+      document.getElementById('expndTableBody').addEventListener('input', (e) => {
+        const el = e.target;
+        if (el.dataset.expndFood) {
+          const key = el.dataset.expndFood;
+          state.foodExtras[key] = Math.max(0, parseFloat(el.value) || 0);
+          saveState();
+          const calc = computeAll();
+          const ex = calc.expnd;
+          const chEl = document.getElementById('expndChickenAmt');
+          const kaEl = document.getElementById('expndKathaAmt');
+          const fdEl = document.getElementById('expndFoodDedTotal');
+          const gnEl = document.getElementById('expndGroceryNet');
+          if (chEl) chEl.textContent = fmtINR(ex.chickenAmt);
+          if (kaEl) kaEl.textContent = fmtINR(ex.kathaAmt);
+          if (fdEl) fdEl.textContent = '₹' + fmtINR(ex.foodFixedDeductions);
+          if (gnEl) gnEl.textContent = '₹' + fmtINR(ex.groceryBalance);
+          updateGroceryMatchUI(ex);
+          return;
+        }
+        if (el.dataset.expndCustom) {
+          const id = parseInt(el.dataset.expndCustom, 10);
+          const field = el.dataset.expndField;
+          const item = (state.foodExtras.customItems || []).find(x => x.id === id);
+          if (!item || !field) return;
+          item[field] = field === 'name' ? el.value : Math.max(0, parseFloat(el.value) || 0);
+          saveState();
+          const calc = computeAll();
+          const ex = calc.expnd;
+          const amtEl = document.querySelector(`[data-expnd-custom-amt="${id}"]`);
+          if (amtEl) amtEl.textContent = fmtINR(Math.round((Number(item.qty) || 0) * (Number(item.rate) || 0)));
+          const fdEl = document.getElementById('expndFoodDedTotal');
+          const gnEl = document.getElementById('expndGroceryNet');
+          if (fdEl) fdEl.textContent = '₹' + fmtINR(ex.foodFixedDeductions);
+          if (gnEl) gnEl.textContent = '₹' + fmtINR(ex.groceryBalance);
+          updateGroceryMatchUI(ex);
+        }
+      });
+
+      document.getElementById('expndTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-expnd-custom-del]');
+        if (!btn) return;
+        const id = parseInt(btn.dataset.expndCustomDel, 10);
+        state.foodExtras.customItems = (state.foodExtras.customItems || []).filter(x => x.id !== id);
+        saveState();
+        renderVouchers(computeAll());
+        if (window.lucide) window.lucide.createIcons();
+        showToast('Removed item from Expenditure Breakdown');
+      });
+
+      // Grocery Voucher-1 Controls
+      document.getElementById('searchVoucherItem').addEventListener('input', () => {
+        renderVouchers(computeAll());
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      document.getElementById('btnAddVoucherItem').addEventListener('click', () => {
+        const nextId = state.groceryVoucher.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+        state.groceryVoucher.push({ id: nextId, product: 'ନୂଆ ଦ୍ରବ୍ୟ', qty: 1, rate: 0 });
+        saveState();
+        renderVouchers(computeAll());
+        if (window.lucide) window.lucide.createIcons();
+        showToast('Added new row to Grocery Voucher');
+      });
+
+      document.getElementById('groceryVoucherBody').addEventListener('input', (e) => {
+        const el = e.target;
+        const id = parseInt(el.dataset.gvId, 10);
+        const field = el.dataset.gvField;
+        if (!id || !field) return;
+        const item = state.groceryVoucher.find(x => x.id === id);
+        if (!item) return;
+        item[field] = field === 'product' ? el.value : Math.max(0, parseFloat(el.value) || 0);
+        saveState();
+        const calc = computeAll();
+        const lineTotal = Math.round((Number(item.qty) || 0) * (Number(item.rate) || 0) * 100) / 100;
+        const cell = document.querySelector(`[data-gv-total="${id}"]`);
+        if (cell) cell.textContent = fmtINR(lineTotal);
+        updateGroceryMatchUI(calc.expnd);
+      });
+
+      document.getElementById('groceryVoucherBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-gv-del]');
+        if (!btn) return;
+        const id = parseInt(btn.dataset.gvDel, 10);
+        state.groceryVoucher = state.groceryVoucher.filter(x => x.id !== id);
+        saveState();
+        renderVouchers(computeAll());
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      // Non-Food Vouchers Controls (Edit, Add, Delete)
+      document.getElementById('nonFoodVouchersGrid').addEventListener('change', (e) => {
+        const el = e.target;
+        const grp = el.dataset.nfGroup;
+        const idx = parseInt(el.dataset.nfIdx, 10);
+        const field = el.dataset.nfField;
+        if (!grp || isNaN(idx) || !field) return;
+        state.nonFoodVouchers[grp][idx][field] = field === 'product' ? el.value : Math.max(0, parseFloat(el.value) || 0);
+        if (field === 'qty') state.nonFoodVouchers[grp][idx].perBeneficiary = false;
+        saveState();
+        renderVouchers(computeAll());
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      document.getElementById('nonFoodVouchersGrid').addEventListener('click', (e) => {
+        const addBtn = e.target.closest('button[data-nf-add]');
+        if (addBtn) {
+          const grp = addBtn.dataset.nfAdd;
+          if (!state.nonFoodVouchers[grp]) return;
+          state.nonFoodVouchers[grp].push({ product: 'New Item', qty: 1, rate: 0, perBeneficiary: false });
+          saveState();
+          renderVouchers(computeAll());
+          if (window.lucide) window.lucide.createIcons();
+          showToast('Added new item');
+          return;
+        }
+        const delBtn = e.target.closest('button[data-nf-del-group]');
+        if (delBtn) {
+          const grp = delBtn.dataset.nfDelGroup;
+          const idx = parseInt(delBtn.dataset.nfDelIdx, 10);
+          if (!state.nonFoodVouchers[grp] || isNaN(idx)) return;
+          state.nonFoodVouchers[grp].splice(idx, 1);
+          saveState();
+          renderVouchers(computeAll());
+          if (window.lucide) window.lucide.createIcons();
+          showToast('Removed item');
+        }
+      });
+
+      document.getElementById('searchMenu').addEventListener('input', () => {
+        renderMenu();
+      });
+
+      // Menu inline edits (syncs mobile cards and desktop table + auto-grows height)
+      document.getElementById('panel-menu').addEventListener('input', (e) => {
+        const el = e.target.closest('textarea[data-menu-idx]');
+        if (!el) return;
+        const idx = parseInt(el.dataset.menuIdx, 10);
+        const field = el.dataset.menuField;
+        if (isNaN(idx) || !field) return;
+        state.menu[idx][field] = el.value;
+        saveState();
+        document.querySelectorAll(`#panel-menu textarea[data-menu-idx="${idx}"][data-menu-field="${field}"]`).forEach(other => {
+          if (other !== el) other.value = el.value;
+        });
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+      });
+
+      // Settings listeners
+      const settingBindings = [
+        ['setSchoolName', v => state.school.name = v],
+        ['setAddress', v => state.school.address = v],
+        ['setDistrict', v => state.school.district = v],
+        ['setWeoBlock', v => state.school.weoBlock = v],
+        ['setResolution', v => state.school.resolution = v],
+        ['setCeiling', v => state.rates.ceiling = Math.max(0, Number(v) || 0)],
+        ['setTiffin', v => state.rates.tiffin = Math.max(0, Number(v) || 0)],
+        ['setDthMisc', v => state.rates.dthMisc = Math.max(0, Number(v) || 0)],
+        ['setSanitation', v => state.rates.sanitation = Math.max(0, Number(v) || 0)],
+        ['setKitchen', v => state.rates.kitchen = Math.max(0, Number(v) || 0)],
+        ['setToiletries', v => state.rates.toiletries = Math.max(0, Number(v) || 0)],
+        ['setKathaRate', v => state.rates.kathaPerStd = Math.max(0, Number(v) || 0)],
+        ['setRiceRate', v => state.rates.riceRate = Math.max(0, Number(v) || 0)]
+      ];
+      settingBindings.forEach(([id, setter]) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          setter(e.target.value);
+          saveState();
+          const calc = computeAll();
+          renderHeaders(calc);
+          renderPmsTable(calc);
+          renderAbstract(calc);
+          renderVouchers(calc);
+          document.getElementById('setMealBudgetPreview').textContent = '₹' + fmtINR(calc.mealBudget);
+          document.getElementById('ratePreviewBody').innerHTML = [28, 29, 30, 31].map(d => {
+            const c = computeRatesForDays(d);
+            const isCurrent = d === calc.daysInMonth;
+            return `
+              <tr class="${isCurrent ? 'bg-teal-50 font-bold text-teal-900' : ''}">
+                <td>${d} Days ${isCurrent ? '(Selected)' : ''}</td>
+                <td>${d * 2}</td>
+                <td>₹${c.ratePerMeal.toFixed(2)}</td>
+                <td>₹${c.ratePerTiffin.toFixed(2)}</td>
+              </tr>
+            `;
+          }).join('');
+        });
+      });
+
+      // Export JSON Backup
+      function handleExportJson() {
+        downloadFile(`PMS_Backup_${state.month}.json`, JSON.stringify(state, null, 2), 'application/json');
+        showToast('Backup JSON downloaded');
+      }
+      document.getElementById('btnExportJson').addEventListener('click', handleExportJson);
+      document.getElementById('btnExportJson2').addEventListener('click', handleExportJson);
+
+      // Export PMS CSV
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const calc = computeAll();
+        const headers = ['Sl.No', 'Name', 'Class', 'Caste', 'Days Present', 'Meals', 'Rate/Meal', 'Rate/Tiffin', 'Meal Price', 'Tiffin Price', 'DTH & Misc', 'Sanitation', 'Kitchen Mng', 'Toiletries', 'Total Exp', 'Unspent'];
+        const lines = [headers.join(',')];
+        calc.rows.forEach(r => {
+          lines.push([
+            r.sl, `"${r.name.replace(/"/g, '""')}"`, r.class, r.caste, r.days, r.meals,
+            r.mRate.toFixed(2), r.tRate.toFixed(2), r.mealPrice, r.tiffinPrice,
+            r.dth, r.san, r.kit, r.toil, r.totalExp, r.unspent
+          ].join(','));
+        });
+        downloadFile(`PMS_Sheet_${state.month}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
+        showToast('PMS CSV downloaded');
+      });
+
+      // Import JSON Backup
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.boarders)) {
+              showToast('Invalid backup file format');
+              return;
+            }
+            state = Object.assign(deepClone(DEFAULT_STATE), parsed);
+            saveState();
+            renderAll();
+            switchTab(state.activeTab || 'pms');
+            showToast('Backup restored successfully');
+          } catch (err) {
+            showToast('Could not parse JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Start Blank for New School (clears sample boarders & school info, keeps Govt. rates, Odia item list & menu)
+      document.getElementById('btnStartBlank').addEventListener('click', () => {
+        openConfirm(
+          'Start Blank for New School',
+          'Clear all 35 sample Kendua Ashram School boarders and zero out voucher quantities? Govt. of Odisha rates, Odia grocery item names, and the weekly Odia menu will be kept ready for your school.',
+          () => {
+            const blank = deepClone(DEFAULT_STATE);
+            blank.school.name = 'Your Ashram School Name';
+            blank.school.address = 'VILLAGE, BLOCK, DISTRICT, PIN';
+            blank.school.district = 'District Name';
+            blank.school.weoBlock = 'Block Name';
+            blank.boarders = [];
+            blank.foodExtras = { chickenQty: 0, chickenRate: 200, kathaBundles: 0, kathaRate: 480, customItems: [] };
+            blank.groceryVoucher = blank.groceryVoucher.map(it => ({ ...it, qty: 0 }));
+            Object.keys(blank.nonFoodVouchers).forEach(k => {
+              blank.nonFoodVouchers[k] = blank.nonFoodVouchers[k].map(it => ({ ...it, qty: 0 }));
+            });
+            blank.activeTab = 'settings';
+            state = blank;
+            saveState();
+            renderAll();
+            switchTab('settings');
+            document.getElementById('setSchoolName').focus();
+            showToast('Cleared sample data — enter your school details and add boarders');
+          }
+        );
+      });
+
+      // Reset to Default
+      document.getElementById('btnResetDefault').addEventListener('click', () => {
+        openConfirm('Reset All Data', 'Restore the original October 2026 Kendua Ashram School data from PMS New Oct 26.xlsx? Current unsaved changes will be overwritten.', () => {
+          state = deepClone(DEFAULT_STATE);
+          saveState();
+          renderAll();
+          switchTab('pms');
+          showToast('Restored Oct 2026 default data');
+        });
+      });
+
+      // Universal Reorder Helpers (Up/Down buttons + Drag & Drop)
+      function getListRef(listKey) {
+        if (listKey === 'boarders') return { arr: state.boarders, byId: true };
+        if (listKey === 'grocery') return { arr: state.groceryVoucher, byId: true };
+        if (listKey === 'customFood') return { arr: state.foodExtras.customItems || [], byId: true };
+        if (listKey && listKey.startsWith('nf:')) {
+          const g = listKey.slice(3);
+          return { arr: state.nonFoodVouchers[g] || [], byId: false };
+        }
+        return null;
+      }
+
+      function reorderItem(listKey, fromKey, toKey, isMoveDir) {
+        const ref = getListRef(listKey);
+        if (!ref || !ref.arr.length) return;
+        const arr = ref.arr;
+        const fromIdx = ref.byId
+          ? arr.findIndex(x => String(x.id) === String(fromKey))
+          : parseInt(fromKey, 10);
+        if (fromIdx < 0 || fromIdx >= arr.length) return;
+
+        let toIdx;
+        if (isMoveDir) {
+          toIdx = fromIdx + parseInt(toKey, 10);
+        } else {
+          toIdx = ref.byId
+            ? arr.findIndex(x => String(x.id) === String(toKey))
+            : parseInt(toKey, 10);
+        }
+        if (toIdx < 0 || toIdx >= arr.length || toIdx === fromIdx) return;
+
+        const [moved] = arr.splice(fromIdx, 1);
+        arr.splice(toIdx, 0, moved);
+        saveState();
+        renderAll();
+      }
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-move-list]');
+        if (!btn) return;
+        reorderItem(btn.dataset.moveList, btn.dataset.moveId, btn.dataset.moveDir, true);
+      });
+
+      let dragState = null;
+
+      document.addEventListener('dragstart', (e) => {
+        const tr = e.target.closest('tr[data-drag-list]');
+        if (!tr) return;
+        if (e.target.closest('input, textarea, select, button')) {
+          e.preventDefault();
+          return;
+        }
+        dragState = { list: tr.dataset.dragList, id: tr.dataset.dragId };
+        tr.classList.add('dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', tr.dataset.dragId);
+        }
+      });
+
+      document.addEventListener('dragover', (e) => {
+        if (!dragState) return;
+        const tr = e.target.closest('tr[data-drag-list]');
+        if (!tr || tr.dataset.dragList !== dragState.list) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        document.querySelectorAll('tr.drag-over').forEach(el => {
+          if (el !== tr) el.classList.remove('drag-over');
+        });
+        tr.classList.add('drag-over');
+      });
+
+      document.addEventListener('dragleave', (e) => {
+        const tr = e.target.closest('tr[data-drag-list]');
+        if (tr) tr.classList.remove('drag-over');
+      });
+
+      document.addEventListener('drop', (e) => {
+        if (!dragState) return;
+        const tr = e.target.closest('tr[data-drag-list]');
+        if (!tr || tr.dataset.dragList !== dragState.list) return;
+        e.preventDefault();
+        const targetId = tr.dataset.dragId;
+        const { list, id } = dragState;
+        dragState = null;
+        document.querySelectorAll('tr.dragging, tr.drag-over').forEach(el => {
+          el.classList.remove('dragging', 'drag-over');
+        });
+        if (String(id) !== String(targetId)) {
+          reorderItem(list, id, targetId, false);
+        }
+      });
+
+      document.addEventListener('dragend', () => {
+        dragState = null;
+        document.querySelectorAll('tr.dragging, tr.drag-over').forEach(el => {
+          el.classList.remove('dragging', 'drag-over');
+        });
+      });
+
+      // Initial render
+      renderAll();
+      switchTab(state.activeTab || 'pms');
+    })();
+  </script>
+</body>
+</html>
