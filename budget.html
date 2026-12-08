@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -387,13 +388,26 @@
 
       <!-- BOTTOM SECTION: Full Weekly & Monthly Consumption Summary Table -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 sm:p-5 border-b border-slate-200">
-          <h2 class="text-base font-bold text-slate-900">
-            Full Weekly &amp; Monthly Consumption Summary (<span class="odia">ସାପ୍ତାହିକ ଓ ମାସିକ ଖର୍ଚ୍ଚ ତାଲିକା</span>)
-          </h2>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Weekly totals aggregated across 7 days &times; 4 meals; Monthly totals weighted by exact Mon&ndash;Sun weekday counts for the selected month.
-          </p>
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">
+              Full Weekly &amp; Monthly Consumption Summary (<span class="odia">ସାପ୍ତାହିକ ଓ ମାସିକ ଖର୍ଚ୍ଚ ତାଲିକା</span>)
+              <span id="summary-item-count" class="ml-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">0 items</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Auto-synced from Monthly Budget (Tab 1). Toggle <span class="font-semibold text-amber-700">Edit Summary</span> to adjust Per-Time Qty, Weekly/Monthly totals, or Price inline.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" id="btn-clear-summary-overrides" onclick="clearAllSummaryOverrides()"
+              class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+              Clear Overrides
+            </button>
+            <button type="button" id="btn-toggle-edit-summary" onclick="toggleEditSummaryMode()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200">
+              <span id="edit-summary-label">Edit Summary: OFF</span>
+            </button>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -408,6 +422,7 @@
                 <th class="py-3 px-2.5 text-right bg-emerald-50/70 text-emerald-900">Monthly Total</th>
                 <th class="py-3 px-2.5 text-right">Unit Price (₹)</th>
                 <th class="py-3 px-3 text-right">Est. Monthly Cost (₹)</th>
+                <th id="th-summary-reset-col" class="py-3 px-2 text-center hidden no-print">Auto</th>
               </tr>
             </thead>
             <tbody id="weekly-summary-tbody" class="divide-y divide-slate-100"></tbody>
@@ -764,12 +779,14 @@
         activeTab: 'budget',
         activeDay: 'mon',
         editStructureMode: false,
+        editSummaryMode: false,
         searchQuery: '',
         catFilter: 'ALL',
         foodOrder: DEFAULT_FOOD_ITEMS.map(i => i.id),
         customFoodItems: [],
         foodOverrides: {},
         fixedOverrides: {},
+        summaryOverrides: {},
         weeklyMenu: cloneDefaultMenu()
       };
     }
@@ -793,6 +810,7 @@
           customFoodItems: Array.isArray(parsed.customFoodItems) ? parsed.customFoodItems : [],
           foodOverrides: parsed.foodOverrides && typeof parsed.foodOverrides === 'object' ? parsed.foodOverrides : {},
           fixedOverrides: parsed.fixedOverrides && typeof parsed.fixedOverrides === 'object' ? parsed.fixedOverrides : {},
+          summaryOverrides: parsed.summaryOverrides && typeof parsed.summaryOverrides === 'object' ? parsed.summaryOverrides : {},
           weeklyMenu: Array.isArray(parsed.weeklyMenu) && parsed.weeklyMenu.length === 7 ? parsed.weeklyMenu : def.weeklyMenu
         };
       } catch (err) {
@@ -811,6 +829,7 @@
           customFoodItems: state.customFoodItems,
           foodOverrides: state.foodOverrides,
           fixedOverrides: state.fixedOverrides,
+          summaryOverrides: state.summaryOverrides,
           weeklyMenu: state.weeklyMenu
         }));
       } catch (err) {
@@ -955,7 +974,18 @@
       // Weekly & Weekday-Weighted Monthly Aggregation from 7x4 Menu
       const weeklyAgg = {};
       foodList.forEach(item => {
-        weeklyAgg[item.id] = { tiffin: 0, meal: 0, total: 0, monthlyTotal: 0, monthlyCost: 0 };
+        weeklyAgg[item.id] = {
+          tiffin: 0,
+          meal: 0,
+          autoTotal: 0,
+          total: 0,
+          autoMonthlyTotal: 0,
+          monthlyTotal: 0,
+          weeklyCost: 0,
+          monthlyCost: 0,
+          isWeeklyOverridden: false,
+          isMonthlyOverridden: false
+        };
       });
 
       state.weeklyMenu.forEach(dayObj => {
@@ -970,16 +1000,38 @@
             } else {
               weeklyAgg[entry.id].meal += qty;
             }
-            weeklyAgg[entry.id].monthlyTotal += qty * dayOccurrences;
+            weeklyAgg[entry.id].autoMonthlyTotal += qty * dayOccurrences;
           });
         });
       });
 
+      let weeklyStockTotalCost = 0;
       let monthlyStockTotalCost = 0;
       foodList.forEach(item => {
         const wk = weeklyAgg[item.id];
-        wk.total = wk.tiffin + wk.meal;
+        wk.autoTotal = wk.tiffin + wk.meal;
+
+        const ov = (state.summaryOverrides && state.summaryOverrides[item.id]) || {};
+        if (ov.weeklyQty !== undefined && ov.weeklyQty !== null && !isNaN(Number(ov.weeklyQty))) {
+          wk.total = Number(ov.weeklyQty);
+          wk.isWeeklyOverridden = true;
+        } else {
+          wk.total = wk.autoTotal;
+        }
+
+        if (ov.monthlyQty !== undefined && ov.monthlyQty !== null && !isNaN(Number(ov.monthlyQty))) {
+          wk.monthlyTotal = Number(ov.monthlyQty);
+          wk.isMonthlyOverridden = true;
+        } else if (wk.isWeeklyOverridden) {
+          // Scale overridden weekly qty proportionally to days in selected month
+          wk.monthlyTotal = wk.total * (w.total / 7);
+        } else {
+          wk.monthlyTotal = wk.autoMonthlyTotal;
+        }
+
+        wk.weeklyCost = wk.total * item.price;
         wk.monthlyCost = wk.monthlyTotal * item.price;
+        weeklyStockTotalCost += wk.weeklyCost;
         monthlyStockTotalCost += wk.monthlyCost;
       });
 
@@ -989,7 +1041,7 @@
         foodPrescHead, foodActualHead, tiffinActualHead, fixedHead,
         totalPrescHead, totalActualHead, balanceHead, totalHostelBudget,
         perMealRate,
-        weeklyAgg, monthlyStockTotalCost
+        weeklyAgg, weeklyStockTotalCost, monthlyStockTotalCost
       };
     }
 
@@ -1203,10 +1255,10 @@
     }
 
     function renderWeeklyTab(data) {
-      const { boarders, foodList, foodMap, weeklyAgg, monthlyStockTotalCost } = data;
+      const { boarders, foodList, foodMap, weeklyAgg, weeklyStockTotalCost, monthlyStockTotalCost } = data;
 
       setText('weekly-boarder-badge', `${boarders} Boarders`);
-      setText('weekly-total-cost-badge', `Est. Monthly Stock Cost: ${formatINR(monthlyStockTotalCost)}`);
+      setText('weekly-total-cost-badge', `Weekly: ${formatINR(weeklyStockTotalCost)} • Monthly: ${formatINR(monthlyStockTotalCost)}`);
 
       // 1) Day Selector Pills (+ All 7 Days)
       const dayPills = state.weeklyMenu.map(d => `
@@ -1336,28 +1388,99 @@
       setHtml('weekly-dal-cards', dalCards + totalDalCard);
 
       // 4) Full Weekly & Monthly Consumption Summary Table
-      const usedItems = foodList.filter(item => weeklyAgg[item.id] && weeklyAgg[item.id].total > 0);
+      const usedItems = foodList.filter(item => {
+        const wk = weeklyAgg[item.id];
+        return wk && (wk.total > 0 || wk.monthlyTotal > 0 || wk.isWeeklyOverridden || wk.isMonthlyOverridden);
+      });
+
+      const hasAnyOverrides = Object.keys(state.summaryOverrides || {}).length > 0;
+      const showResetCol = state.editSummaryMode || hasAnyOverrides;
+
+      setText('summary-item-count', `${usedItems.length} items`);
+      const clearBtn = document.getElementById('btn-clear-summary-overrides');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !hasAnyOverrides);
+
+      const editSummaryBtn = document.getElementById('btn-toggle-edit-summary');
+      if (editSummaryBtn) {
+        editSummaryBtn.className = state.editSummaryMode
+          ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200';
+      }
+      setText('edit-summary-label', state.editSummaryMode ? 'Edit Summary: ON' : 'Edit Summary: OFF');
+
+      const thResetCol = document.getElementById('th-summary-reset-col');
+      if (thResetCol) thResetCol.classList.toggle('hidden', !showResetCol);
+
       setHtml('weekly-summary-tbody', usedItems.map((item, idx) => {
         const wk = weeklyAgg[item.id];
+        const isRowOverridden = wk.isWeeklyOverridden || wk.isMonthlyOverridden;
+
+        const perTimeCell = state.editSummaryMode ? `
+          <input type="number" step="${item.unit === 'pcs' ? '1' : '0.01'}" min="0" value="${item.roundedHostelQtyPerTime}"
+            onchange="updateSummaryPerTimeQty(${item.id}, this.value)"
+            title="Syncs back to Tab 1 Actual Qty/Time"
+            class="w-20 text-right px-1.5 py-1 rounded-lg border border-amber-300 bg-amber-50/50 font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        ` : `<span class="text-slate-600">${formatQty(item.roundedHostelQtyPerTime, item.unit)}</span>`;
+
+        const weeklyCell = state.editSummaryMode ? `
+          <input type="number" step="${item.unit === 'pcs' ? '1' : '0.01'}" min="0" value="${Number(wk.total.toFixed(3))}"
+            onchange="updateSummaryOverride(${item.id}, 'weeklyQty', this.value)"
+            class="w-20 text-right px-1.5 py-1 rounded-lg border ${wk.isWeeklyOverridden ? 'border-amber-400 bg-amber-100/70' : 'border-teal-200 bg-white'} font-bold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        ` : `
+          <span class="font-bold ${wk.isWeeklyOverridden ? 'text-amber-900' : 'text-teal-900'}">${formatQty(wk.total, item.unit)}</span>
+          ${wk.isWeeklyOverridden ? '<span class="ml-1 px-1 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Manual</span>' : ''}
+        `;
+
+        const monthlyCell = state.editSummaryMode ? `
+          <input type="number" step="${item.unit === 'pcs' ? '1' : '0.01'}" min="0" value="${Number(wk.monthlyTotal.toFixed(3))}"
+            onchange="updateSummaryOverride(${item.id}, 'monthlyQty', this.value)"
+            class="w-20 text-right px-1.5 py-1 rounded-lg border ${wk.isMonthlyOverridden ? 'border-amber-400 bg-amber-100/70' : 'border-emerald-200 bg-white'} font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        ` : `
+          <span class="font-bold ${wk.isMonthlyOverridden ? 'text-amber-900' : 'text-emerald-900'}">${formatQty(wk.monthlyTotal, item.unit)}</span>
+          ${wk.isMonthlyOverridden ? '<span class="ml-1 px-1 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Manual</span>' : ''}
+        `;
+
+        const priceCell = state.editSummaryMode ? `
+          <input type="number" step="0.5" min="0" value="${item.price}"
+            onchange="updateFoodField(${item.id}, 'price', this.value)"
+            title="Syncs live with Tab 1 Market Price"
+            class="w-16 text-right px-1.5 py-1 rounded-lg border border-teal-200 bg-white font-semibold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        ` : `<span class="text-slate-600">${formatINR(item.price)}</span>`;
+
+        const resetCell = showResetCol ? `
+          <td class="py-2 px-2 text-center no-print">
+            ${isRowOverridden ? `
+              <button type="button" onclick="resetSummaryRow(${item.id})" title="Reset to Auto from Monthly Budget"
+                class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold transition">
+                Reset
+              </button>
+            ` : '<span class="text-[10px] text-slate-300">Auto</span>'}
+          </td>
+        ` : '';
+
         return `
-          <tr class="hover:bg-slate-50/80 transition">
+          <tr class="hover:bg-slate-50/80 transition ${isRowOverridden ? 'bg-amber-50/30' : ''}">
             <td class="py-2 px-2.5 text-center text-slate-400 font-medium">${idx + 1}</td>
-            <td class="py-2 px-3 font-semibold text-slate-800 odia">${item.name}</td>
-            <td class="py-2 px-2 text-right text-slate-600">${formatQty(item.roundedHostelQtyPerTime, item.unit)}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800 odia">${item.name} <span class="text-[10px] font-sans font-normal text-slate-400">(${item.unit})</span></td>
+            <td class="py-1.5 px-2 text-right">${perTimeCell}</td>
             <td class="py-2 px-2.5 text-right text-slate-700">${wk.tiffin > 0 ? formatQty(wk.tiffin, item.unit) : '&mdash;'}</td>
             <td class="py-2 px-2.5 text-right text-slate-700">${wk.meal > 0 ? formatQty(wk.meal, item.unit) : '&mdash;'}</td>
-            <td class="py-2 px-2.5 text-right font-bold text-teal-900 bg-teal-50/30">${formatQty(wk.total, item.unit)}</td>
-            <td class="py-2 px-2.5 text-right font-bold text-emerald-900 bg-emerald-50/30">${formatQty(wk.monthlyTotal, item.unit)}</td>
-            <td class="py-2 px-2.5 text-right text-slate-600">${formatINR(item.price)}</td>
+            <td class="py-1.5 px-2.5 text-right bg-teal-50/30">${weeklyCell}</td>
+            <td class="py-1.5 px-2.5 text-right bg-emerald-50/30">${monthlyCell}</td>
+            <td class="py-1.5 px-2.5 text-right">${priceCell}</td>
             <td class="py-2 px-3 text-right font-semibold text-slate-900">${formatINR(wk.monthlyCost)}</td>
+            ${resetCell}
           </tr>
         `;
       }).join(''));
 
       setHtml('weekly-summary-tfoot', `
         <tr>
-          <td colspan="8" class="py-3 px-3 text-right">Estimated Total Monthly Stock Cost:</td>
-          <td class="py-3 px-3 text-right text-teal-900">${formatINR(monthlyStockTotalCost)}</td>
+          <td colspan="5" class="py-3 px-3 text-right">Estimated Grand Totals:</td>
+          <td class="py-3 px-2.5 text-right text-teal-900">Wk: ${formatINR(weeklyStockTotalCost)}</td>
+          <td colspan="2" class="py-3 px-2.5 text-right">Monthly Stock Cost:</td>
+          <td class="py-3 px-3 text-right text-emerald-900">${formatINR(monthlyStockTotalCost)}</td>
+          ${showResetCol ? '<td class="no-print"></td>' : ''}
         </tr>
       `);
     }
@@ -1397,6 +1520,59 @@
       renderBudgetTab(lastComputed);
     }
 
+    function toggleEditSummaryMode() {
+      state.editSummaryMode = !state.editSummaryMode;
+      renderWeeklyTab(lastComputed);
+    }
+
+    function updateSummaryPerTimeQty(id, rawVal) {
+      const val = parseFloat(rawVal);
+      if (isNaN(val) || val < 0) return;
+      const boarders = Math.max(1, parseInt(state.boarders, 10) || 30);
+      // Sync back to Tab 1 Actual Qty/Time so Monthly Budget & Weekly Consumption stay 100% aligned
+      const newAQty = Number((val / boarders).toFixed(5));
+      if (!state.foodOverrides[id]) state.foodOverrides[id] = {};
+      state.foodOverrides[id].aQty = newAQty;
+      saveState();
+      renderAll();
+      showToast('Synced Per-Time Qty with Monthly Budget (Tab 1)');
+    }
+
+    function updateSummaryOverride(id, field, rawVal) {
+      if (!state.summaryOverrides) state.summaryOverrides = {};
+      if (rawVal === '' || rawVal === null) {
+        if (state.summaryOverrides[id]) {
+          delete state.summaryOverrides[id][field];
+          if (Object.keys(state.summaryOverrides[id]).length === 0) {
+            delete state.summaryOverrides[id];
+          }
+        }
+      } else {
+        const val = parseFloat(rawVal);
+        if (isNaN(val) || val < 0) return;
+        if (!state.summaryOverrides[id]) state.summaryOverrides[id] = {};
+        state.summaryOverrides[id][field] = val;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function resetSummaryRow(id) {
+      if (state.summaryOverrides && state.summaryOverrides[id]) {
+        delete state.summaryOverrides[id];
+        saveState();
+        renderAll();
+        showToast('Row reset to automatic Monthly Budget calculation');
+      }
+    }
+
+    function clearAllSummaryOverrides() {
+      state.summaryOverrides = {};
+      saveState();
+      renderAll();
+      showToast('Cleared all manual summary overrides');
+    }
+
     function moveFoodItem(id, dir) {
       const idx = state.foodOrder.indexOf(id);
       const newIdx = idx + dir;
@@ -1412,6 +1588,7 @@
       state.foodOrder = state.foodOrder.filter(x => x !== id);
       state.customFoodItems = state.customFoodItems.filter(x => x.id !== id);
       delete state.foodOverrides[id];
+      if (state.summaryOverrides) delete state.summaryOverrides[id];
       state.weeklyMenu.forEach(dayObj => {
         Object.values(dayObj.meals).forEach(meal => {
           meal.items = meal.items.filter(entry => entry.id !== id);
@@ -1649,3 +1826,4 @@
   </script>
 </body>
 </html>
+```
