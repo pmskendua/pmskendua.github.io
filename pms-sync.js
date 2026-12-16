@@ -25,7 +25,7 @@
             resolve(user);
           } else {
             firebase.auth().signInAnonymously().catch((err) => {
-              console.warn("Anonymous auth failed (check Firebase Console -> Authentication -> Sign-in method):", err);
+              console.warn("Anonymous auth failed:", err);
               unsub();
               resolve(null);
             });
@@ -63,7 +63,7 @@
             <div>
               <label class="block font-semibold text-slate-700 mb-1">Select Role</label>
               <select id="pmsRoleSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
-                <option value="matron">Matron (Roll Call &amp; Odia Menu)</option>
+                <option value="matron">Matron (Attendance &amp; Odia Menu)</option>
                 <option value="asst_supdt">Assistant Superintendent (Full Access)</option>
               </select>
             </div>
@@ -73,32 +73,51 @@
                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-600" />
             </div>
             <p id="pmsRoleErr" class="text-rose-600 font-semibold hidden">Incorrect password. Please try again.</p>
-            <button type="button" id="pmsRoleSubmit"
-              class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow transition">
-              Go
-            </button>
+            <div class="flex gap-2">
+              <button type="button" id="pmsRoleCancel"
+                class="hidden flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                Cancel
+              </button>
+              <button type="button" id="pmsRoleSubmit"
+                class="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow transition">
+                Go
+              </button>
+            </div>
           </div>
         </div>
       </div>`;
     document.body.insertAdjacentHTML("beforeend", gateHtml);
 
     const submitBtn = document.getElementById("pmsRoleSubmit");
+    const cancelBtn = document.getElementById("pmsRoleCancel");
     const pwdInput = document.getElementById("pmsRolePwd");
+
     const tryLogin = () => {
       const role = document.getElementById("pmsRoleSelect").value;
       const entered = pwdInput.value.trim();
       if (entered === passwords[role]) {
         document.getElementById("pmsRoleErr").classList.add("hidden");
+        pwdInput.value = "";
         applyRole(role);
       } else {
         document.getElementById("pmsRoleErr").classList.remove("hidden");
       }
     };
+
+    cancelBtn.addEventListener("click", () => {
+      const currentRole = sessionStorage.getItem("pms_kendua_role");
+      if (currentRole) {
+        document.getElementById("pmsRoleErr").classList.add("hidden");
+        pwdInput.value = "";
+        document.getElementById("pmsRoleGate").classList.add("hidden");
+      }
+    });
+
     submitBtn.addEventListener("click", tryLogin);
     pwdInput.addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin(); });
   }
 
-    function applyRole(role) {
+  function applyRole(role) {
     sessionStorage.setItem("pms_kendua_role", role);
     const gate = document.getElementById("pmsRoleGate");
     if (gate) gate.classList.add("hidden");
@@ -120,6 +139,7 @@
     if (pmsTitle && isMatron) {
       pmsTitle.textContent = "HOSTEL BOARDERS ATTENDANCE ROLL CALL — KENDUA ASHRAM SCHOOL";
     }
+
     // Force Matron onto Attendance Roll Call if an Assistant Supdt tab was previously open
     if (isMatron) {
       const pmsTabBtn = document.querySelector('[data-tab="pms"]');
@@ -130,11 +150,25 @@
     if (isMatron && location.pathname.endsWith("budget.html")) {
       location.href = "index.html";
     }
-    }
+  }
 
   window.pmsLogout = function () {
-    sessionStorage.removeItem("pms_kendua_role");
-    location.reload();
+    injectRoleGate();
+    const currentRole = sessionStorage.getItem("pms_kendua_role");
+    const gate = document.getElementById("pmsRoleGate");
+    const cancelBtn = document.getElementById("pmsRoleCancel");
+    const roleSelect = document.getElementById("pmsRoleSelect");
+    const pwdInput = document.getElementById("pmsRolePwd");
+
+    if (roleSelect && currentRole) {
+      roleSelect.value = currentRole === "matron" ? "asst_supdt" : "matron";
+    }
+    if (cancelBtn) {
+      cancelBtn.classList.toggle("hidden", !currentRole);
+    }
+    if (pwdInput) pwdInput.value = "";
+    document.getElementById("pmsRoleErr")?.classList.add("hidden");
+    if (gate) gate.classList.remove("hidden");
   };
 
   window.addEventListener("DOMContentLoaded", () => {
