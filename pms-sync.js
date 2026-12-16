@@ -120,6 +120,11 @@
     if (pmsTitle && isMatron) {
       pmsTitle.textContent = "HOSTEL BOARDERS ATTENDANCE ROLL CALL — KENDUA ASHRAM SCHOOL";
     }
+    // Force Matron onto Attendance Roll Call if an Assistant Supdt tab was previously open
+    if (isMatron) {
+      const pmsTabBtn = document.querySelector('[data-tab="pms"]');
+      if (pmsTabBtn) pmsTabBtn.click();
+    }
 
     // Redirect Matron away from budget.html if opened directly
     if (isMatron && location.pathname.endsWith("budget.html")) {
