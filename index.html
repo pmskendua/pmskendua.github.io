@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>P.M.S. Hostel Calculation &amp; Voucher App — Kendua Ashram School</title>
+  <title>P.M.S. Hostel Calculation &amp; Roll Call — Kendua Ashram School</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <!-- Firebase App + Auth + Firestore Compat SDKs & Shared Sync Bridge -->
@@ -20,12 +20,13 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
-    /* Matron View: Clean Attendance Roll Call (hides all financial/PMS rate & rupee columns) */
-    body.matron-mode .fin-col,
+    /* Matron View: Clean Daily Roll Call + Odia Menu (hides financial KPIs & PMS calculation tabs) */
     body.matron-mode .fin-kpi,
-    body.matron-mode #pmsFormulaSummary,
-    body.matron-mode #pmsResolutionText,
-    body.matron-mode #pmsAmountWords {
+    body.matron-mode [data-tab="pms"],
+    body.matron-mode [data-tab="abstract"],
+    body.matron-mode [data-tab="vouchers"],
+    body.matron-mode [data-tab="settings"],
+    body.matron-mode .asst-only {
       display: none !important;
     }
     .tabular-nums {
@@ -156,14 +157,14 @@
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="calculator" class="w-5 h-5"></i>
+          <i data-lucide="clipboard-check" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
           <h1 id="headerSchoolTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">
-            Kendua Ashram School — P.M.S. Calculator
+            Kendua Ashram School — P.M.S. Portal
           </h1>
           <p class="text-xs text-slate-500 truncate">
-            ST &amp; SC Development Dept., Govt. of Odisha • Res. No. 28834/SSD
+            ST &amp; SC Development Dept., Govt. of Odisha • Synced with APK
           </p>
         </div>
       </div>
@@ -171,7 +172,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200">
           <label for="monthPicker" class="text-xs font-medium text-slate-600">Month:</label>
-          <input id="monthPicker" type="month" value="2026-10"
+          <input id="monthPicker" type="month" value="2026-12"
             class="bg-transparent text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer" />
           <span id="daysInMonthBadge" class="text-[11px] font-semibold bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded">31d</span>
         </div>
@@ -203,7 +204,11 @@
 
     <!-- Navigation Tabs -->
     <div class="max-w-7xl mx-auto px-3 sm:px-5 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
-      <button type="button" data-tab="pms" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+      <button type="button" data-tab="rollcall" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="user-check" class="w-4 h-4"></i>
+        <span>Attendance Roll Call</span>
+      </button>
+      <button type="button" data-tab="pms" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
         <i data-lucide="users" class="w-4 h-4"></i>
         <span>PMS Sheet</span>
       </button>
@@ -262,9 +267,81 @@
       </div>
     </section>
 
-    <!-- TAB 1: PMS SHEET / MATRON ATTENDANCE ROLL CALL -->
-    <section id="panel-pms" class="tab-panel active-panel print-section bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-4">
-      <!-- Official Print Header -->
+    <!-- TAB 0: DAILY ATTENDANCE ROLL CALL (Matches Android APK Roll Call UI) -->
+    <section id="panel-rollcall" class="tab-panel active-panel print-section bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-4">
+      <!-- Print Header -->
+      <div class="print-only text-center border-b border-slate-300 pb-2 mb-2">
+        <h2 id="rcPrintTitle" class="text-sm font-bold uppercase">DAILY HOSTEL ATTENDANCE ROLL CALL — KENDUA ASHRAM SCHOOL</h2>
+        <p id="rcPrintSub" class="text-xs text-slate-700"></p>
+      </div>
+
+      <!-- Date Navigation & Present Pill -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+          <button id="btnRcPrevDay" type="button" title="Previous Day"
+            class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-700 font-bold shadow-sm transition">
+            &lt;
+          </button>
+          <input id="rcDateInput" type="date"
+            class="px-3.5 py-1.5 rounded-full border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-600 cursor-pointer" />
+          <button id="btnRcNextDay" type="button" title="Next Day"
+            class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-700 font-bold shadow-sm transition">
+            &gt;
+          </button>
+        </div>
+
+        <div class="px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold tabular-nums">
+          Present: <span id="rcPresentCount">0</span> / <span id="rcTotalCount">35</span>
+        </div>
+      </div>
+
+      <!-- Bulk Action Buttons (Mark All Present, Clear Day, Copy Previous Day, Save & Sync) -->
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <button id="btnRcMarkAll" type="button"
+          class="px-3.5 py-2 rounded-full bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold shadow-sm transition">
+          Mark All Present
+        </button>
+        <button id="btnRcClearDay" type="button"
+          class="px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition">
+          Clear Day
+        </button>
+        <button id="btnRcCopyPrev" type="button"
+          class="px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition">
+          Copy Day 1
+        </button>
+        <button id="btnRcSaveSync" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          <span>Save &amp; Sync</span>
+        </button>
+      </div>
+
+      <!-- Quick Search / Filter Bar -->
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 min-w-[180px]">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="rcSearchBoarder" type="text" placeholder="Search boarder by name..."
+            class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-600" />
+        </div>
+        <select id="rcFilterClass" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-teal-600">
+          <option value="ALL">All Classes</option>
+          <option value="I">Class I</option>
+          <option value="II">Class II</option>
+          <option value="III">Class III</option>
+          <option value="IV">Class IV</option>
+          <option value="V">Class V</option>
+          <option value="VI">Class VI</option>
+          <option value="VII">Class VII</option>
+          <option value="VIII">Class VIII</option>
+        </select>
+      </div>
+
+      <!-- Boarder Roll Call Cards List (Tap card or P/A badge to toggle Present / Absent) -->
+      <div id="rcBoarderCards" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- TAB 1: PMS SHEET -->
+    <section id="panel-pms" class="tab-panel hidden print-section bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-4">
       <div class="text-center space-y-1 border-b border-slate-200 pb-3">
         <h2 id="pmsPrintTitle" class="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-900">
           P.M.S. CALCULATION SHEET FOR GIRLS BOARDERS OF KENDUA ASHRAM SCHOOL
@@ -331,7 +408,7 @@
         </div>
       </div>
 
-      <!-- 16-Column PMS Table (Financial columns auto-hidden in Matron Attendance Mode) -->
+      <!-- 16-Column PMS Table -->
       <div class="overflow-x-auto">
         <table class="sheet-table w-full border-collapse text-left tabular-nums">
           <thead>
@@ -340,22 +417,22 @@
               <th rowspan="2" class="min-w-[155px]">Name of the Boarders</th>
               <th rowspan="2" class="text-center w-12">Class</th>
               <th rowspan="2" class="text-center w-12">Caste</th>
-              <th rowspan="2" class="text-center w-24">Days Present</th>
-              <th rowspan="2" class="fin-col text-center w-16">Meals</th>
-              <th rowspan="2" class="fin-col text-right w-16">Rate / Meal</th>
-              <th rowspan="2" class="fin-col text-right w-16">Rate / Tiffin</th>
-              <th colspan="6" class="fin-col text-center bg-teal-50 text-teal-900">VARIOUS EXPENDITURE FOR THE MONTH (₹)</th>
-              <th rowspan="2" class="fin-col text-right w-20 bg-emerald-50 text-emerald-900">TOTAL EXP. (₹)</th>
-              <th rowspan="2" class="fin-col text-right w-20 bg-amber-50 text-amber-900">Unspent (₹)</th>
+              <th rowspan="2" class="text-center w-20">Days Present</th>
+              <th rowspan="2" class="text-center w-16">Meals</th>
+              <th rowspan="2" class="text-right w-16">Rate / Meal</th>
+              <th rowspan="2" class="text-right w-16">Rate / Tiffin</th>
+              <th colspan="6" class="text-center bg-teal-50 text-teal-900">VARIOUS EXPENDITURE FOR THE MONTH (₹)</th>
+              <th rowspan="2" class="text-right w-20 bg-emerald-50 text-emerald-900">TOTAL EXP. (₹)</th>
+              <th rowspan="2" class="text-right w-20 bg-amber-50 text-amber-900">Unspent (₹)</th>
               <th rowspan="2" class="no-print text-center w-24">Order / Del</th>
             </tr>
             <tr>
-              <th class="fin-col text-right">Meal</th>
-              <th class="fin-col text-right">Tiffin</th>
-              <th class="fin-col text-right">DTH &amp; Misc.</th>
-              <th class="fin-col text-right">Sanit.</th>
-              <th class="fin-col text-right">Kitchen</th>
-              <th class="fin-col text-right">Toiletries</th>
+              <th class="text-right">Meal</th>
+              <th class="text-right">Tiffin</th>
+              <th class="text-right">DTH &amp; Misc.</th>
+              <th class="text-right">Sanit.</th>
+              <th class="text-right">Kitchen</th>
+              <th class="text-right">Toiletries</th>
             </tr>
           </thead>
           <tbody id="pmsTableBody"></tbody>
@@ -363,27 +440,26 @@
             <tr class="bg-slate-100 font-bold text-slate-900">
               <td colspan="4" class="text-right uppercase text-xs">Grand Total</td>
               <td id="footDays" class="text-center">0</td>
-              <td id="footMeals" class="fin-col text-center">0</td>
-              <td class="fin-col text-right text-slate-400">—</td>
-              <td class="fin-col text-right text-slate-400">—</td>
-              <td id="footMealPrice" class="fin-col text-right">0</td>
-              <td id="footTiffinPrice" class="fin-col text-right">0</td>
-              <td id="footDth" class="fin-col text-right">0</td>
-              <td id="footSanitation" class="fin-col text-right">0</td>
-              <td id="footKitchen" class="fin-col text-right">0</td>
-              <td id="footToiletries" class="fin-col text-right">0</td>
-              <td id="footTotalExp" class="fin-col text-right text-emerald-800 bg-emerald-50">0</td>
-              <td id="footUnspent" class="fin-col text-right text-amber-800 bg-amber-50">0</td>
+              <td id="footMeals" class="text-center">0</td>
+              <td class="text-right text-slate-400">—</td>
+              <td class="text-right text-slate-400">—</td>
+              <td id="footMealPrice" class="text-right">0</td>
+              <td id="footTiffinPrice" class="text-right">0</td>
+              <td id="footDth" class="text-right">0</td>
+              <td id="footSanitation" class="text-right">0</td>
+              <td id="footKitchen" class="text-right">0</td>
+              <td id="footToiletries" class="text-right">0</td>
+              <td id="footTotalExp" class="text-right text-emerald-800 bg-emerald-50">0</td>
+              <td id="footUnspent" class="text-right text-amber-800 bg-amber-50">0</td>
               <td class="no-print"></td>
             </tr>
           </tfoot>
         </table>
       </div>
 
-      <!-- Amount in Words & Official Signature Block -->
       <div class="pt-2 space-y-4">
-        <div id="pmsAmountWords" class="bg-emerald-50/70 border border-emerald-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-900 text-center">
-          Rupees Thirty Thousand Three Hundred Sixty Eight Only
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-900 text-center">
+          <span id="pmsAmountWords">Rupees Thirty Thousand Three Hundred Sixty Eight Only</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 text-xs text-slate-700">
           <div class="space-y-1.5">
@@ -759,9 +835,25 @@
     (function () {
       const STORAGE_KEY = 'pms_kendua_ashram_v1';
 
+      function getTodayMonth() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function getTodayDateStr(monthStr) {
+        const now = new Date();
+        const todayMonth = getTodayMonth();
+        if (monthStr === todayMonth) {
+          return `${monthStr}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+        return `${monthStr}-01`;
+      }
+
       const DEFAULT_STATE = {
-        month: '2026-10',
-        activeTab: 'pms',
+        month: getTodayMonth(),
+        rollCallDate: getTodayDateStr(getTodayMonth()),
+        dailyAttendance: {}, // { "YYYY-MM-DD": { [boarderId]: true } }
+        activeTab: 'rollcall',
         school: {
           name: 'Kendua Ashram School',
           address: 'KENDUA, RANPUR, NAYAGARH, 752023',
@@ -937,18 +1029,26 @@
             const merged = Object.assign(deepClone(DEFAULT_STATE), parsed);
             merged.foodExtras = Object.assign(deepClone(DEFAULT_STATE.foodExtras), parsed.foodExtras || {});
             if (!Array.isArray(merged.foodExtras.customItems)) merged.foodExtras.customItems = [];
+            if (!merged.dailyAttendance || typeof merged.dailyAttendance !== 'object') merged.dailyAttendance = {};
+            if (!merged.rollCallDate || !merged.rollCallDate.startsWith(merged.month)) {
+              merged.rollCallDate = getTodayDateStr(merged.month);
+            }
             return merged;
           }
         } catch (e) {}
         return deepClone(DEFAULT_STATE);
       }
 
-      function saveState() {
+      function saveState(pushMonthDoc = true) {
         try {
           const serialized = JSON.stringify(state);
           localStorage.setItem(STORAGE_KEY, serialized);
-          if (window.pushKenduaMonth) {
-            window.pushKenduaMonth(state.month, state.boarders, { pmsWebState: serialized });
+          if (window.pushKenduaMonth && pushMonthDoc) {
+            window.pushKenduaMonth(
+              state.month,
+              { boarders: state.boarders, dailyAttendance: state.dailyAttendance },
+              { pmsWebState: serialized }
+            );
           }
         } catch (e) {}
       }
@@ -982,16 +1082,16 @@
       }
 
       function getDaysInMonth(monthStr) {
-        const parts = (monthStr || '2026-10').split('-');
+        const parts = (monthStr || '2026-12').split('-');
         const y = parseInt(parts[0], 10) || 2026;
-        const m = parseInt(parts[1], 10) || 10;
+        const m = parseInt(parts[1], 10) || 12;
         return new Date(y, m, 0).getDate();
       }
 
       function formatMonthUpper(monthStr) {
-        const parts = (monthStr || '2026-10').split('-');
+        const parts = (monthStr || '2026-12').split('-');
         const y = parseInt(parts[0], 10) || 2026;
-        const m = (parseInt(parts[1], 10) || 10) - 1;
+        const m = (parseInt(parts[1], 10) || 12) - 1;
         const names = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
         return names[m] + '-' + y;
       }
@@ -1028,6 +1128,23 @@
         if (thousands) parts.push(twoDigits(thousands) + ' Thousand');
         if (rem) parts.push(threeDigits(rem));
         return 'Rupees ' + parts.join(' ') + ' Only';
+      }
+
+      // Recalculate boarder's Month Roll (days present) whenever dailyAttendance has entries for the active month
+      function syncDaysFromDailyAttendance() {
+        const monthPrefix = state.month + '-';
+        const monthDates = Object.keys(state.dailyAttendance).filter(d => d.startsWith(monthPrefix));
+        if (monthDates.length === 0) return;
+        state.boarders.forEach(b => {
+          let count = 0;
+          monthDates.forEach(dStr => {
+            const dayMap = state.dailyAttendance[dStr];
+            if (dayMap && (dayMap[b.id] === true || dayMap[String(b.id)] === true)) {
+              count++;
+            }
+          });
+          b.days = count;
+        });
       }
 
       function computeRatesForDays(days) {
@@ -1141,6 +1258,76 @@
         };
       }
 
+      // Render Daily Attendance Roll Call (APK style P/A cards)
+      function renderRollCall() {
+        const daysInMonth = getDaysInMonth(state.month);
+        if (!state.rollCallDate || !state.rollCallDate.startsWith(state.month)) {
+          state.rollCallDate = getTodayDateStr(state.month);
+        }
+        const dateInput = document.getElementById('rcDateInput');
+        dateInput.min = `${state.month}-01`;
+        dateInput.max = `${state.month}-${String(daysInMonth).padStart(2, '0')}`;
+        dateInput.value = state.rollCallDate;
+
+        const dayNum = parseInt(state.rollCallDate.slice(8, 10), 10) || 1;
+        const prevDayNum = Math.max(1, dayNum - 1);
+        const copyBtn = document.getElementById('btnRcCopyPrev');
+        copyBtn.textContent = `Copy Day ${prevDayNum}`;
+        copyBtn.disabled = dayNum <= 1;
+        copyBtn.classList.toggle('opacity-40', dayNum <= 1);
+
+        const dayMap = state.dailyAttendance[state.rollCallDate] || {};
+        let presentCount = 0;
+        state.boarders.forEach(b => {
+          if (dayMap[b.id] === true || dayMap[String(b.id)] === true) presentCount++;
+        });
+        document.getElementById('rcPresentCount').textContent = presentCount;
+        document.getElementById('rcTotalCount').textContent = state.boarders.length;
+
+        const [y, m, d] = state.rollCallDate.split('-');
+        document.getElementById('rcPrintTitle').textContent = `DAILY HOSTEL ATTENDANCE ROLL CALL — ${state.school.name.toUpperCase()}`;
+        document.getElementById('rcPrintSub').textContent = `Date: ${d}/${m}/${y} • Present: ${presentCount} / ${state.boarders.length}`;
+
+        const q = (document.getElementById('rcSearchBoarder')?.value || '').trim().toLowerCase();
+        const clsFilter = document.getElementById('rcFilterClass')?.value || 'ALL';
+
+        const list = state.boarders.map((b, idx) => ({ ...b, sl: idx + 1 })).filter(b => {
+          if (q && !b.name.toLowerCase().includes(q)) return false;
+          if (clsFilter !== 'ALL' && b.class !== clsFilter) return false;
+          return true;
+        });
+
+        const container = document.getElementById('rcBoarderCards');
+        if (list.length === 0) {
+          container.innerHTML = `<div class="col-span-full text-center text-xs text-slate-500 py-8">No boarders match your search or class filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(b => {
+          const isPresent = dayMap[b.id] === true || dayMap[String(b.id)] === true;
+          const badgeCls = isPresent
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : 'bg-rose-50 text-rose-700 border-rose-200';
+          const cardBorder = isPresent
+            ? 'border-emerald-200 bg-emerald-50/20'
+            : 'border-slate-200 bg-white';
+          return `
+            <div data-rc-toggle="${b.id}" role="button" tabindex="0"
+              class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${cardBorder} hover:border-teal-400 shadow-sm cursor-pointer select-none transition">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-slate-900 truncate">${b.sl}. ${escapeHtml(b.name)}</div>
+                <div class="text-xs text-slate-500 mt-0.5">
+                  Cls ${escapeHtml(b.class)} &bull; ${escapeHtml(b.caste)} &bull; Month Roll: <strong class="text-slate-700">${b.days || 0}d</strong>
+                </div>
+              </div>
+              <span class="w-10 h-10 rounded-xl border ${badgeCls} flex items-center justify-center font-extrabold text-sm shrink-0">
+                ${isPresent ? 'P' : 'A'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
       function renderHeaders(calc) {
         const s = state.school;
         const r = state.rates;
@@ -1149,7 +1336,7 @@
 
         document.getElementById('headerSchoolTitle').textContent = isMatron
           ? s.name + ' — Hostel Attendance Roll Call'
-          : s.name + ' — P.M.S. Calculator';
+          : s.name + ' — P.M.S. Portal';
         document.getElementById('monthPicker').value = state.month;
         document.getElementById('daysInMonthBadge').textContent = calc.daysInMonth + 'd';
         document.getElementById('bulkDaysInput').max = calc.daysInMonth;
@@ -1163,9 +1350,7 @@
         document.getElementById('kpiTotalExp').textContent = '₹' + fmtINR(calc.totals.totalExp);
         document.getElementById('kpiUnspent').textContent = '₹' + fmtINR(calc.totals.unspent);
 
-        document.getElementById('pmsPrintTitle').textContent = isMatron
-          ? 'HOSTEL BOARDERS ATTENDANCE ROLL CALL — ' + s.name.toUpperCase()
-          : 'P.M.S. CALCULATION SHEET FOR GIRLS BOARDERS OF ' + s.name.toUpperCase();
+        document.getElementById('pmsPrintTitle').textContent = 'P.M.S. CALCULATION SHEET FOR GIRLS BOARDERS OF ' + s.name.toUpperCase();
         document.getElementById('pmsMonthLabel').textContent = 'Month: ' + mUpper;
         document.getElementById('pmsAddressLabel').textContent = s.address;
         document.getElementById('pmsDaysLabel').textContent = 'Days in Month: ' + calc.daysInMonth;
@@ -1225,17 +1410,17 @@
                 data-boarder-days="${row.id}"
                 class="input-cell ${row.invalid ? 'invalid' : ''}" />
             </td>
-            <td class="fin-col text-center" data-cell="meals">${row.invalid ? '<span class="text-rose-600 font-bold">CHECK</span>' : row.meals}</td>
-            <td class="fin-col text-right text-slate-600" data-cell="mRate">${row.mRate.toFixed(2)}</td>
-            <td class="fin-col text-right text-slate-600" data-cell="tRate">${row.tRate.toFixed(2)}</td>
-            <td class="fin-col text-right" data-cell="mealPrice">${fmtINR(row.mealPrice)}</td>
-            <td class="fin-col text-right" data-cell="tiffinPrice">${fmtINR(row.tiffinPrice)}</td>
-            <td class="fin-col text-right" data-cell="dth">${fmtINR(row.dth)}</td>
-            <td class="fin-col text-right" data-cell="san">${fmtINR(row.san)}</td>
-            <td class="fin-col text-right" data-cell="kit">${fmtINR(row.kit)}</td>
-            <td class="fin-col text-right" data-cell="toil">${fmtINR(row.toil)}</td>
-            <td class="fin-col text-right font-semibold text-emerald-800 bg-emerald-50/40" data-cell="totalExp">${fmtINR(row.totalExp)}</td>
-            <td class="fin-col text-right font-medium text-amber-800 bg-amber-50/40" data-cell="unspent">${fmtINR(row.unspent)}</td>
+            <td class="text-center" data-cell="meals">${row.invalid ? '<span class="text-rose-600 font-bold">CHECK</span>' : row.meals}</td>
+            <td class="text-right text-slate-600" data-cell="mRate">${row.mRate.toFixed(2)}</td>
+            <td class="text-right text-slate-600" data-cell="tRate">${row.tRate.toFixed(2)}</td>
+            <td class="text-right" data-cell="mealPrice">${fmtINR(row.mealPrice)}</td>
+            <td class="text-right" data-cell="tiffinPrice">${fmtINR(row.tiffinPrice)}</td>
+            <td class="text-right" data-cell="dth">${fmtINR(row.dth)}</td>
+            <td class="text-right" data-cell="san">${fmtINR(row.san)}</td>
+            <td class="text-right" data-cell="kit">${fmtINR(row.kit)}</td>
+            <td class="text-right" data-cell="toil">${fmtINR(row.toil)}</td>
+            <td class="text-right font-semibold text-emerald-800 bg-emerald-50/40" data-cell="totalExp">${fmtINR(row.totalExp)}</td>
+            <td class="text-right font-medium text-amber-800 bg-amber-50/40" data-cell="unspent">${fmtINR(row.unspent)}</td>
             <td class="no-print text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-0.5">
                 <button type="button" data-move-list="boarders" data-move-id="${row.id}" data-move-dir="-1" title="Move up"
@@ -1670,8 +1855,10 @@
       }
 
       function renderAll() {
+        syncDaysFromDailyAttendance();
         const calc = computeAll();
         renderHeaders(calc);
+        renderRollCall();
         renderPmsTable(calc);
         renderAbstract(calc);
         renderVouchers(calc);
@@ -1684,7 +1871,7 @@
 
       function switchTab(tabName) {
         state.activeTab = tabName;
-        saveState();
+        saveState(false);
         document.querySelectorAll('.tab-btn').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.tab === tabName);
         });
@@ -1718,13 +1905,19 @@
         URL.revokeObjectURL(url);
       }
 
-      // Two-way Firestore subscription for active month
+      // Two-way Firestore subscription for active month (syncs boarders & dailyAttendance with APK)
       function attachMonthSync(monthStr) {
         if (!window.syncKenduaMonth) return;
         window.syncKenduaMonth(
           monthStr,
-          (remoteBoarders) => {
-            state.boarders = remoteBoarders;
+          (remoteDoc) => {
+            if (!remoteDoc) return;
+            if (Array.isArray(remoteDoc.boarders)) {
+              state.boarders = remoteDoc.boarders;
+            }
+            if (remoteDoc.dailyAttendance && typeof remoteDoc.dailyAttendance === 'object') {
+              state.dailyAttendance = remoteDoc.dailyAttendance;
+            }
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             renderAll();
           },
@@ -1732,7 +1925,11 @@
             if (remoteExtra && remoteExtra.pmsWebState) {
               try {
                 const parsed = JSON.parse(remoteExtra.pmsWebState);
+                const keepTab = state.activeTab;
+                const keepRcDate = state.rollCallDate;
                 state = Object.assign(deepClone(DEFAULT_STATE), parsed);
+                state.activeTab = keepTab;
+                if (keepRcDate && keepRcDate.startsWith(state.month)) state.rollCallDate = keepRcDate;
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
                 renderAll();
               } catch (e) {}
@@ -1741,7 +1938,98 @@
         );
       }
 
-      // Event Listeners
+      // Roll Call Event Listeners
+      document.getElementById('rcDateInput').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        state.rollCallDate = e.target.value;
+        if (!state.rollCallDate.startsWith(state.month)) {
+          state.month = state.rollCallDate.slice(0, 7);
+          attachMonthSync(state.month);
+        }
+        saveState(false);
+        renderAll();
+      });
+
+      document.getElementById('btnRcPrevDay').addEventListener('click', () => {
+        const day = parseInt(state.rollCallDate.slice(8, 10), 10) || 1;
+        if (day <= 1) return;
+        state.rollCallDate = `${state.month}-${String(day - 1).padStart(2, '0')}`;
+        saveState(false);
+        renderRollCall();
+      });
+
+      document.getElementById('btnRcNextDay').addEventListener('click', () => {
+        const maxDay = getDaysInMonth(state.month);
+        const day = parseInt(state.rollCallDate.slice(8, 10), 10) || 1;
+        if (day >= maxDay) return;
+        state.rollCallDate = `${state.month}-${String(day + 1).padStart(2, '0')}`;
+        saveState(false);
+        renderRollCall();
+      });
+
+      document.getElementById('rcBoarderCards').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-rc-toggle]');
+        if (!card) return;
+        const id = parseInt(card.dataset.rcToggle, 10);
+        if (!state.dailyAttendance[state.rollCallDate]) state.dailyAttendance[state.rollCallDate] = {};
+        const dayMap = state.dailyAttendance[state.rollCallDate];
+        const nextVal = !(dayMap[id] === true || dayMap[String(id)] === true);
+        dayMap[id] = nextVal;
+        syncDaysFromDailyAttendance();
+        const calc = computeAll();
+        syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
+        saveState(true);
+        renderAll();
+      });
+
+      document.getElementById('btnRcMarkAll').addEventListener('click', () => {
+        const dayMap = {};
+        state.boarders.forEach(b => { dayMap[b.id] = true; });
+        state.dailyAttendance[state.rollCallDate] = dayMap;
+        syncDaysFromDailyAttendance();
+        const calc = computeAll();
+        syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
+        saveState(true);
+        renderAll();
+        showToast('Marked all boarders Present');
+      });
+
+      document.getElementById('btnRcClearDay').addEventListener('click', () => {
+        state.dailyAttendance[state.rollCallDate] = {};
+        syncDaysFromDailyAttendance();
+        const calc = computeAll();
+        syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
+        saveState(true);
+        renderAll();
+        showToast('Cleared attendance for ' + state.rollCallDate);
+      });
+
+      document.getElementById('btnRcCopyPrev').addEventListener('click', () => {
+        const day = parseInt(state.rollCallDate.slice(8, 10), 10) || 1;
+        if (day <= 1) return;
+        const prevDate = `${state.month}-${String(day - 1).padStart(2, '0')}`;
+        const prevMap = state.dailyAttendance[prevDate] || {};
+        state.dailyAttendance[state.rollCallDate] = deepClone(prevMap);
+        syncDaysFromDailyAttendance();
+        const calc = computeAll();
+        syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
+        saveState(true);
+        renderAll();
+        showToast(`Copied attendance from Day ${day - 1}`);
+      });
+
+      document.getElementById('btnRcSaveSync').addEventListener('click', () => {
+        syncDaysFromDailyAttendance();
+        saveState(true);
+        renderAll();
+        showToast('Attendance saved & synced to cloud');
+      });
+
+      ['rcSearchBoarder', 'rcFilterClass'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderRollCall);
+      });
+
+      // Tab Navigation & Global Controls
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
@@ -1749,7 +2037,8 @@
       document.getElementById('monthPicker').addEventListener('change', (e) => {
         if (!e.target.value) return;
         state.month = e.target.value;
-        saveState();
+        state.rollCallDate = getTodayDateStr(state.month);
+        saveState(false);
         attachMonthSync(state.month);
         renderAll();
         showToast('Updated month to ' + formatMonthUpper(state.month));
@@ -1779,7 +2068,7 @@
         boarder.days = isNaN(val) ? 0 : Math.max(0, val);
         const calc = computeAll();
         syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
-        saveState();
+        saveState(true);
 
         const row = calc.rows.find(r => r.id === id);
         const tr = inp.closest('tr');
@@ -1798,6 +2087,7 @@
           tr.querySelector('[data-cell="unspent"]').textContent = fmtINR(row.unspent);
         }
         renderHeaders(calc);
+        renderRollCall();
         updatePmsTotalsOnly(calc);
         renderAbstract(calc);
         renderVouchers(calc);
@@ -1813,7 +2103,7 @@
           state.boarders = state.boarders.filter(x => x.id !== id);
           const calc = computeAll();
           syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
-          saveState();
+          saveState(true);
           renderAll();
           showToast('Removed ' + b.name);
         });
@@ -1829,7 +2119,7 @@
         state.boarders.forEach(b => {
           if (b.days > 0) b.days = val;
         });
-        saveState();
+        saveState(true);
         renderAll();
         showToast(`Updated all active boarders to ${val} days`);
       });
@@ -1859,7 +2149,7 @@
         state.boarders.push({ id: nextId, name, class: cls, caste, days });
         const calc = computeAll();
         syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
-        saveState();
+        saveState(true);
         renderAll();
         e.target.reset();
         closeAddModal();
@@ -1876,7 +2166,7 @@
         if (!Array.isArray(state.foodExtras.customItems)) state.foodExtras.customItems = [];
         const nextId = state.foodExtras.customItems.reduce((m, x) => Math.max(m, x.id), 0) + 1;
         state.foodExtras.customItems.push({ id: nextId, name: 'New Food Voucher', qty: 1, rate: 0 });
-        saveState();
+        saveState(true);
         renderVouchers(computeAll());
         if (window.lucide) window.lucide.createIcons();
         showToast('Added new item to Expenditure Breakdown');
@@ -1887,7 +2177,7 @@
         if (el.dataset.expndFood) {
           const key = el.dataset.expndFood;
           state.foodExtras[key] = Math.max(0, parseFloat(el.value) || 0);
-          saveState();
+          saveState(true);
           const calc = computeAll();
           const ex = calc.expnd;
           const chEl = document.getElementById('expndChickenAmt');
@@ -1907,7 +2197,7 @@
           const item = (state.foodExtras.customItems || []).find(x => x.id === id);
           if (!item || !field) return;
           item[field] = field === 'name' ? el.value : Math.max(0, parseFloat(el.value) || 0);
-          saveState();
+          saveState(true);
           const calc = computeAll();
           const ex = calc.expnd;
           const amtEl = document.querySelector(`[data-expnd-custom-amt="${id}"]`);
@@ -1925,7 +2215,7 @@
         if (!btn) return;
         const id = parseInt(btn.dataset.expndCustomDel, 10);
         state.foodExtras.customItems = (state.foodExtras.customItems || []).filter(x => x.id !== id);
-        saveState();
+        saveState(true);
         renderVouchers(computeAll());
         if (window.lucide) window.lucide.createIcons();
         showToast('Removed item from Expenditure Breakdown');
@@ -1939,7 +2229,7 @@
       document.getElementById('btnAddVoucherItem').addEventListener('click', () => {
         const nextId = state.groceryVoucher.reduce((m, x) => Math.max(m, x.id), 0) + 1;
         state.groceryVoucher.push({ id: nextId, product: 'ନୂଆ ଦ୍ରବ୍ୟ', qty: 1, rate: 0 });
-        saveState();
+        saveState(true);
         renderVouchers(computeAll());
         if (window.lucide) window.lucide.createIcons();
         showToast('Added new row to Grocery Voucher');
@@ -1953,7 +2243,7 @@
         const item = state.groceryVoucher.find(x => x.id === id);
         if (!item) return;
         item[field] = field === 'product' ? el.value : Math.max(0, parseFloat(el.value) || 0);
-        saveState();
+        saveState(true);
         const calc = computeAll();
         const lineTotal = Math.round((Number(item.qty) || 0) * (Number(item.rate) || 0) * 100) / 100;
         const cell = document.querySelector(`[data-gv-total="${id}"]`);
@@ -1966,7 +2256,7 @@
         if (!btn) return;
         const id = parseInt(btn.dataset.gvDel, 10);
         state.groceryVoucher = state.groceryVoucher.filter(x => x.id !== id);
-        saveState();
+        saveState(true);
         renderVouchers(computeAll());
         if (window.lucide) window.lucide.createIcons();
       });
@@ -1979,7 +2269,7 @@
         if (!grp || isNaN(idx) || !field) return;
         state.nonFoodVouchers[grp][idx][field] = field === 'product' ? el.value : Math.max(0, parseFloat(el.value) || 0);
         if (field === 'qty') state.nonFoodVouchers[grp][idx].perBeneficiary = false;
-        saveState();
+        saveState(true);
         renderVouchers(computeAll());
         if (window.lucide) window.lucide.createIcons();
       });
@@ -1990,7 +2280,7 @@
           const grp = addBtn.dataset.nfAdd;
           if (!state.nonFoodVouchers[grp]) return;
           state.nonFoodVouchers[grp].push({ product: 'New Item', qty: 1, rate: 0, perBeneficiary: false });
-          saveState();
+          saveState(true);
           renderVouchers(computeAll());
           if (window.lucide) window.lucide.createIcons();
           showToast('Added new item');
@@ -2002,7 +2292,7 @@
           const idx = parseInt(delBtn.dataset.nfDelIdx, 10);
           if (!state.nonFoodVouchers[grp] || isNaN(idx)) return;
           state.nonFoodVouchers[grp].splice(idx, 1);
-          saveState();
+          saveState(true);
           renderVouchers(computeAll());
           if (window.lucide) window.lucide.createIcons();
           showToast('Removed item');
@@ -2020,7 +2310,7 @@
         const field = el.dataset.menuField;
         if (isNaN(idx) || !field) return;
         state.menu[idx][field] = el.value;
-        saveState();
+        saveState(true);
         document.querySelectorAll(`#panel-menu textarea[data-menu-idx="${idx}"][data-menu-field="${field}"]`).forEach(other => {
           if (other !== el) other.value = el.value;
         });
@@ -2046,7 +2336,7 @@
       settingBindings.forEach(([id, setter]) => {
         document.getElementById(id).addEventListener('input', (e) => {
           setter(e.target.value);
-          saveState();
+          saveState(true);
           const calc = computeAll();
           renderHeaders(calc);
           renderPmsTable(calc);
@@ -2077,17 +2367,6 @@
 
       document.getElementById('btnExportCsv').addEventListener('click', () => {
         const calc = computeAll();
-        const isMatron = document.body.classList.contains('matron-mode');
-        if (isMatron) {
-          const headers = ['Sl.No', 'Name', 'Class', 'Caste', 'Days Present'];
-          const lines = [headers.join(',')];
-          calc.rows.forEach(r => {
-            lines.push([r.sl, `"${r.name.replace(/"/g, '""')}"`, r.class, r.caste, r.days].join(','));
-          });
-          downloadFile(`Attendance_${state.month}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
-          showToast('Attendance CSV downloaded');
-          return;
-        }
         const headers = ['Sl.No', 'Name', 'Class', 'Caste', 'Days Present', 'Meals', 'Rate/Meal', 'Rate/Tiffin', 'Meal Price', 'Tiffin Price', 'DTH & Misc', 'Sanitation', 'Kitchen Mng', 'Toiletries', 'Total Exp', 'Unspent'];
         const lines = [headers.join(',')];
         calc.rows.forEach(r => {
@@ -2113,9 +2392,9 @@
               return;
             }
             state = Object.assign(deepClone(DEFAULT_STATE), parsed);
-            saveState();
+            saveState(true);
             renderAll();
-            switchTab(state.activeTab || 'pms');
+            switchTab(state.activeTab || 'rollcall');
             showToast('Backup restored successfully');
           } catch (err) {
             showToast('Could not parse JSON file');
@@ -2136,6 +2415,7 @@
             blank.school.district = 'District Name';
             blank.school.weoBlock = 'Block Name';
             blank.boarders = [];
+            blank.dailyAttendance = {};
             blank.foodExtras = { chickenQty: 0, chickenRate: 200, kathaBundles: 0, kathaRate: 480, customItems: [] };
             blank.groceryVoucher = blank.groceryVoucher.map(it => ({ ...it, qty: 0 }));
             Object.keys(blank.nonFoodVouchers).forEach(k => {
@@ -2143,7 +2423,7 @@
             });
             blank.activeTab = 'settings';
             state = blank;
-            saveState();
+            saveState(true);
             renderAll();
             switchTab('settings');
             document.getElementById('setSchoolName').focus();
@@ -2153,12 +2433,12 @@
       });
 
       document.getElementById('btnResetDefault').addEventListener('click', () => {
-        openConfirm('Reset All Data', 'Restore the original October 2026 Kendua Ashram School data? Current unsaved changes will be overwritten.', () => {
+        openConfirm('Reset All Data', 'Restore the default Kendua Ashram School data? Current unsaved changes will be overwritten.', () => {
           state = deepClone(DEFAULT_STATE);
-          saveState();
+          saveState(true);
           renderAll();
-          switchTab('pms');
-          showToast('Restored Oct 2026 default data');
+          switchTab('rollcall');
+          showToast('Restored default data');
         });
       });
 
@@ -2194,7 +2474,7 @@
 
         const [moved] = arr.splice(fromIdx, 1);
         arr.splice(toIdx, 0, moved);
-        saveState();
+        saveState(true);
         renderAll();
       }
 
@@ -2263,7 +2543,8 @@
 
       // Initial render & start live Firestore sync
       renderAll();
-      switchTab(state.activeTab || 'pms');
+      const isMatronInit = sessionStorage.getItem('pms_kendua_role') === 'matron';
+      switchTab(isMatronInit ? 'rollcall' : (state.activeTab || 'rollcall'));
       attachMonthSync(state.month);
     })();
   </script>
