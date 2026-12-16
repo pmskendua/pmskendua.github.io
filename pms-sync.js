@@ -1,0 +1,153 @@
+// pms-sync.js — Shared Firebase Firestore & Role Auth Bridge for PMS Kendua Web & APK
+(function () {
+  const firebaseConfig = {
+    apiKey: "AIzaSyDw1Np--87IxYeTZz-1AbSW4nc5rNSVEAA",
+    authDomain: "pms-hostel-odisha.firebaseapp.com",
+    projectId: "pms-hostel-odisha",
+    storageBucket: "pms-hostel-odisha.firebasestorage.app",
+    messagingSenderId: "947524035934",
+    appId: "1:947524035934:web:03425c28a1e9df9b8d5bcf"
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const db = firebase.firestore();
+  db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+  // Live passwords synced from schools/KENDUA/meta/auth (with offline defaults)
+  const passwords = {
+    matron: "Matronkendua@101",
+    asst_supdt: "Asstsupdt@101"
+  };
+
+  db.doc("schools/KENDUA/meta/auth").onSnapshot((snap) => {
+    if (!snap.exists) return;
+    const d = snap.data();
+    if (d.matronPassword) passwords.matron = d.matronPassword;
+    if (d.asstPassword) passwords.asst_supdt = d.asstPassword;
+  });
+
+  // Inject Role Login Modal if not already present
+  function injectRoleGate() {
+    if (document.getElementById("pmsRoleGate")) return;
+    const gateHtml = `
+      <div id="pmsRoleGate" class="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
+          <div class="text-center">
+            <h2 class="text-lg font-bold text-slate-900">Kendua Ashram School</h2>
+            <p class="text-xs text-slate-500 mt-0.5">P.M.S. Hostel Portal • Synced with Android APK</p>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Select Role</label>
+              <select id="pmsRoleSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                <option value="matron">Matron (Roll Call &amp; Odia Menu)</option>
+                <option value="asst_supdt">Assistant Superintendent (Full Access)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Password</label>
+              <input type="password" id="pmsRolePwd" placeholder="Enter role password"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <p id="pmsRoleErr" class="text-rose-600 font-semibold hidden">Incorrect password. Please try again.</p>
+            <button type="button" id="pmsRoleSubmit"
+              class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow transition">
+              Go
+            </button>
+          </div>
+        </div>
+      </div>`;
+    document.body.insertAdjacentHTML("beforeend", gateHtml);
+
+    const submitBtn = document.getElementById("pmsRoleSubmit");
+    const pwdInput = document.getElementById("pmsRolePwd");
+    const tryLogin = () => {
+      const role = document.getElementById("pmsRoleSelect").value;
+      const entered = pwdInput.value.trim();
+      if (entered === passwords[role]) {
+        document.getElementById("pmsRoleErr").classList.add("hidden");
+        applyRole(role);
+      } else {
+        document.getElementById("pmsRoleErr").classList.remove("hidden");
+      }
+    };
+    submitBtn.addEventListener("click", tryLogin);
+    pwdInput.addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin(); });
+  }
+
+  function applyRole(role) {
+    sessionStorage.setItem("pms_kendua_role", role);
+    const gate = document.getElementById("pmsRoleGate");
+    if (gate) gate.classList.add("hidden");
+
+    const isMatron = role === "matron";
+    // Restrict Matron to Roll Call (PMS Sheet) & Odia Menu
+    document.querySelectorAll('[data-tab="abstract"], [data-tab="vouchers"], [data-tab="settings"], .asst-only').forEach((el) => {
+      el.classList.toggle("hidden", isMatron);
+    });
+    // Redirect Matron away from budget.html if opened directly
+    if (isMatron && location.pathname.endsWith("budget.html")) {
+      location.href = "index.html";
+    }
+  }
+
+  window.pmsLogout = function () {
+    sessionStorage.removeItem("pms_kendua_role");
+    location.reload();
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    injectRoleGate();
+    const saved = sessionStorage.getItem("pms_kendua_role");
+    if (saved && passwords[saved]) applyRole(saved);
+  });
+
+  // Two-Way Sync with schools/KENDUA/hostels/girls/months/{YYYY-MM}
+  let unsubMonth = null;
+  let unsubExtra = null;
+  let isRemote = false;
+
+  window.syncKenduaMonth = function (monthStr, onRemoteBoarders, onRemoteExtra) {
+    if (unsubMonth) unsubMonth();
+    if (unsubExtra) unsubExtra();
+
+    const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
+    const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
+
+    unsubMonth = monthRef.onSnapshot((snap) => {
+      if (!snap.exists) return;
+      const data = snap.data();
+      if (Array.isArray(data.boarders)) {
+        isRemote = true;
+        onRemoteBoarders(data.boarders);
+        isRemote = false;
+      }
+    });
+
+    unsubExtra = extraRef.onSnapshot((snap) => {
+      if (!snap.exists) return;
+      isRemote = true;
+      onRemoteExtra(snap.data());
+      isRemote = false;
+    });
+  };
+
+  window.pushKenduaMonth = function (monthStr, boardersArray, extraPayload) {
+    if (isRemote) return;
+    const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
+    const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
+
+    if (Array.isArray(boardersArray)) {
+      monthRef.set({ boarders: boardersArray }, { merge: true }).catch(() => {});
+    }
+    if (extraPayload) {
+      extraRef.set({
+        ...extraPayload,
+        updatedAt: new Date().toISOString(),
+        updatedBy: sessionStorage.getItem("pms_kendua_role") || "web"
+      }, { merge: true }).catch(() => {});
+    }
+  };
+})();
