@@ -6,8 +6,8 @@
   <title>P.M.S. Hostel Calculation &amp; Voucher App — Kendua Ashram School</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <!-- Firebase App + Firestore Compat SDKs & Shared Sync Bridge -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <!-- Firebase App + Auth + Firestore Compat SDKs & Shared Sync Bridge -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="pms-sync.js"></script>
@@ -19,6 +19,14 @@
       font-family: var(--font-sans);
       background-color: #f8fafc;
       color: #0f172a;
+    }
+    /* Matron View: Clean Attendance Roll Call (hides all financial/PMS rate & rupee columns) */
+    body.matron-mode .fin-col,
+    body.matron-mode .fin-kpi,
+    body.matron-mode #pmsFormulaSummary,
+    body.matron-mode #pmsResolutionText,
+    body.matron-mode #pmsAmountWords {
+      display: none !important;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
@@ -175,7 +183,7 @@
         </button>
 
         <button id="btnExportJson" type="button" title="Save Backup JSON"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium transition">
+          class="asst-only inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium transition">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span class="hidden md:inline">Backup</span>
         </button>
@@ -237,24 +245,24 @@
           <span id="kpiDays" class="text-xs text-slate-500">(480 days)</span>
         </div>
       </div>
-      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <div class="fin-kpi bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Meal / Tiffin Rate</div>
         <div class="mt-1 flex items-baseline gap-1.5">
           <span id="kpiMealRate" class="text-xl font-bold text-teal-700 tabular-nums">₹20.10</span>
           <span id="kpiTiffinRate" class="text-xs text-slate-500">/ ₹6.77</span>
         </div>
       </div>
-      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+      <div class="fin-kpi bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
         <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Total Expenditure</div>
         <div id="kpiTotalExp" class="mt-1 text-xl font-bold text-emerald-700 tabular-nums">₹30,368</div>
       </div>
-      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm col-span-2 sm:col-span-1">
+      <div class="fin-kpi bg-white rounded-xl border border-slate-200 p-3 shadow-sm col-span-2 sm:col-span-1">
         <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Unspent Balance</div>
         <div id="kpiUnspent" class="mt-1 text-xl font-bold text-amber-700 tabular-nums">₹29,132</div>
       </div>
     </section>
 
-    <!-- TAB 1: PMS SHEET -->
+    <!-- TAB 1: PMS SHEET / MATRON ATTENDANCE ROLL CALL -->
     <section id="panel-pms" class="tab-panel active-panel print-section bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-4">
       <!-- Official Print Header -->
       <div class="text-center space-y-1 border-b border-slate-200 pb-3">
@@ -323,7 +331,7 @@
         </div>
       </div>
 
-      <!-- 16-Column PMS Table -->
+      <!-- 16-Column PMS Table (Financial columns auto-hidden in Matron Attendance Mode) -->
       <div class="overflow-x-auto">
         <table class="sheet-table w-full border-collapse text-left tabular-nums">
           <thead>
@@ -332,22 +340,22 @@
               <th rowspan="2" class="min-w-[155px]">Name of the Boarders</th>
               <th rowspan="2" class="text-center w-12">Class</th>
               <th rowspan="2" class="text-center w-12">Caste</th>
-              <th rowspan="2" class="text-center w-20">Days Present</th>
-              <th rowspan="2" class="text-center w-16">Meals</th>
-              <th rowspan="2" class="text-right w-16">Rate / Meal</th>
-              <th rowspan="2" class="text-right w-16">Rate / Tiffin</th>
-              <th colspan="6" class="text-center bg-teal-50 text-teal-900">VARIOUS EXPENDITURE FOR THE MONTH (₹)</th>
-              <th rowspan="2" class="text-right w-20 bg-emerald-50 text-emerald-900">TOTAL EXP. (₹)</th>
-              <th rowspan="2" class="text-right w-20 bg-amber-50 text-amber-900">Unspent (₹)</th>
+              <th rowspan="2" class="text-center w-24">Days Present</th>
+              <th rowspan="2" class="fin-col text-center w-16">Meals</th>
+              <th rowspan="2" class="fin-col text-right w-16">Rate / Meal</th>
+              <th rowspan="2" class="fin-col text-right w-16">Rate / Tiffin</th>
+              <th colspan="6" class="fin-col text-center bg-teal-50 text-teal-900">VARIOUS EXPENDITURE FOR THE MONTH (₹)</th>
+              <th rowspan="2" class="fin-col text-right w-20 bg-emerald-50 text-emerald-900">TOTAL EXP. (₹)</th>
+              <th rowspan="2" class="fin-col text-right w-20 bg-amber-50 text-amber-900">Unspent (₹)</th>
               <th rowspan="2" class="no-print text-center w-24">Order / Del</th>
             </tr>
             <tr>
-              <th class="text-right">Meal</th>
-              <th class="text-right">Tiffin</th>
-              <th class="text-right">DTH &amp; Misc.</th>
-              <th class="text-right">Sanit.</th>
-              <th class="text-right">Kitchen</th>
-              <th class="text-right">Toiletries</th>
+              <th class="fin-col text-right">Meal</th>
+              <th class="fin-col text-right">Tiffin</th>
+              <th class="fin-col text-right">DTH &amp; Misc.</th>
+              <th class="fin-col text-right">Sanit.</th>
+              <th class="fin-col text-right">Kitchen</th>
+              <th class="fin-col text-right">Toiletries</th>
             </tr>
           </thead>
           <tbody id="pmsTableBody"></tbody>
@@ -355,17 +363,17 @@
             <tr class="bg-slate-100 font-bold text-slate-900">
               <td colspan="4" class="text-right uppercase text-xs">Grand Total</td>
               <td id="footDays" class="text-center">0</td>
-              <td id="footMeals" class="text-center">0</td>
-              <td class="text-right text-slate-400">—</td>
-              <td class="text-right text-slate-400">—</td>
-              <td id="footMealPrice" class="text-right">0</td>
-              <td id="footTiffinPrice" class="text-right">0</td>
-              <td id="footDth" class="text-right">0</td>
-              <td id="footSanitation" class="text-right">0</td>
-              <td id="footKitchen" class="text-right">0</td>
-              <td id="footToiletries" class="text-right">0</td>
-              <td id="footTotalExp" class="text-right text-emerald-800 bg-emerald-50">0</td>
-              <td id="footUnspent" class="text-right text-amber-800 bg-amber-50">0</td>
+              <td id="footMeals" class="fin-col text-center">0</td>
+              <td class="fin-col text-right text-slate-400">—</td>
+              <td class="fin-col text-right text-slate-400">—</td>
+              <td id="footMealPrice" class="fin-col text-right">0</td>
+              <td id="footTiffinPrice" class="fin-col text-right">0</td>
+              <td id="footDth" class="fin-col text-right">0</td>
+              <td id="footSanitation" class="fin-col text-right">0</td>
+              <td id="footKitchen" class="fin-col text-right">0</td>
+              <td id="footToiletries" class="fin-col text-right">0</td>
+              <td id="footTotalExp" class="fin-col text-right text-emerald-800 bg-emerald-50">0</td>
+              <td id="footUnspent" class="fin-col text-right text-amber-800 bg-amber-50">0</td>
               <td class="no-print"></td>
             </tr>
           </tfoot>
@@ -374,8 +382,8 @@
 
       <!-- Amount in Words & Official Signature Block -->
       <div class="pt-2 space-y-4">
-        <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-900 text-center">
-          <span id="pmsAmountWords">Rupees Thirty Thousand Three Hundred Sixty Eight Only</span>
+        <div id="pmsAmountWords" class="bg-emerald-50/70 border border-emerald-200 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-900 text-center">
+          Rupees Thirty Thousand Three Hundred Sixty Eight Only
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 text-xs text-slate-700">
           <div class="space-y-1.5">
@@ -446,7 +454,6 @@
 
     <!-- TAB 3: VOUCHERS & EXPENDITURE -->
     <section id="panel-vouchers" class="tab-panel hidden print-section space-y-4">
-      <!-- Expenditure Reconciliation Card -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
           <div>
@@ -545,7 +552,6 @@
         <h2 class="text-base font-bold text-slate-900">ସାପ୍ତାହିକ ଖାଦ୍ୟ ତାଲିକା (Weekly Hostel Menu)</h2>
         <p id="menuSchoolSub" class="text-xs text-slate-600 mt-0.5">Kendua Ashram School, Kendua, Ranpur, Nayagarh</p>
       </div>
-      <!-- Search Bar for Odia Menu -->
       <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
         <div class="relative flex-1 min-w-[200px]">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
@@ -554,9 +560,7 @@
         </div>
         <span id="menuSearchCount" class="text-[11px] font-medium text-slate-500">Showing 7 of 7 days</span>
       </div>
-      <!-- Mobile Stacked Day Cards (100% readable without clipping) -->
       <div id="menuMobileCards" class="no-print md:hidden space-y-3"></div>
-      <!-- Desktop & Print 5-Column Table -->
       <div class="hidden md:block print:block overflow-x-auto">
         <table class="sheet-table w-full border-collapse">
           <thead>
@@ -576,7 +580,6 @@
     <!-- TAB 5: SETTINGS & RATES -->
     <section id="panel-settings" class="tab-panel hidden no-print space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- School Info -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
           <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
             <i data-lucide="school" class="w-4 h-4 text-teal-700"></i>
@@ -608,7 +611,6 @@
           </div>
         </div>
 
-        <!-- Rate Rules -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
           <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
             <i data-lucide="indian-rupee" class="w-4 h-4 text-teal-700"></i>
@@ -653,7 +655,6 @@
             </div>
           </div>
 
-          <!-- Auto-Calculated Rate Table -->
           <div class="pt-2">
             <div class="text-[11px] font-semibold text-slate-600 mb-1.5">Auto-Computed Daily Rates by Month Length</div>
             <table class="sheet-table w-full border-collapse text-center tabular-nums">
@@ -671,7 +672,6 @@
         </div>
       </div>
 
-      <!-- Backup & Restore -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-bold text-slate-900">Data Backup &amp; Cloud Sync</h3>
@@ -740,7 +740,7 @@
     </div>
   </div>
 
-  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <!-- Confirmation Modal -->
   <div id="modalConfirm" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
     <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
       <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
@@ -1145,8 +1145,11 @@
         const s = state.school;
         const r = state.rates;
         const mUpper = formatMonthUpper(state.month);
+        const isMatron = document.body.classList.contains('matron-mode');
 
-        document.getElementById('headerSchoolTitle').textContent = s.name + ' — P.M.S. Calculator';
+        document.getElementById('headerSchoolTitle').textContent = isMatron
+          ? s.name + ' — Hostel Attendance Roll Call'
+          : s.name + ' — P.M.S. Calculator';
         document.getElementById('monthPicker').value = state.month;
         document.getElementById('daysInMonthBadge').textContent = calc.daysInMonth + 'd';
         document.getElementById('bulkDaysInput').max = calc.daysInMonth;
@@ -1160,7 +1163,9 @@
         document.getElementById('kpiTotalExp').textContent = '₹' + fmtINR(calc.totals.totalExp);
         document.getElementById('kpiUnspent').textContent = '₹' + fmtINR(calc.totals.unspent);
 
-        document.getElementById('pmsPrintTitle').textContent = 'P.M.S. CALCULATION SHEET FOR GIRLS BOARDERS OF ' + s.name.toUpperCase();
+        document.getElementById('pmsPrintTitle').textContent = isMatron
+          ? 'HOSTEL BOARDERS ATTENDANCE ROLL CALL — ' + s.name.toUpperCase()
+          : 'P.M.S. CALCULATION SHEET FOR GIRLS BOARDERS OF ' + s.name.toUpperCase();
         document.getElementById('pmsMonthLabel').textContent = 'Month: ' + mUpper;
         document.getElementById('pmsAddressLabel').textContent = s.address;
         document.getElementById('pmsDaysLabel').textContent = 'Days in Month: ' + calc.daysInMonth;
@@ -1220,17 +1225,17 @@
                 data-boarder-days="${row.id}"
                 class="input-cell ${row.invalid ? 'invalid' : ''}" />
             </td>
-            <td class="text-center" data-cell="meals">${row.invalid ? '<span class="text-rose-600 font-bold">CHECK</span>' : row.meals}</td>
-            <td class="text-right text-slate-600" data-cell="mRate">${row.mRate.toFixed(2)}</td>
-            <td class="text-right text-slate-600" data-cell="tRate">${row.tRate.toFixed(2)}</td>
-            <td class="text-right" data-cell="mealPrice">${fmtINR(row.mealPrice)}</td>
-            <td class="text-right" data-cell="tiffinPrice">${fmtINR(row.tiffinPrice)}</td>
-            <td class="text-right" data-cell="dth">${fmtINR(row.dth)}</td>
-            <td class="text-right" data-cell="san">${fmtINR(row.san)}</td>
-            <td class="text-right" data-cell="kit">${fmtINR(row.kit)}</td>
-            <td class="text-right" data-cell="toil">${fmtINR(row.toil)}</td>
-            <td class="text-right font-semibold text-emerald-800 bg-emerald-50/40" data-cell="totalExp">${fmtINR(row.totalExp)}</td>
-            <td class="text-right font-medium text-amber-800 bg-amber-50/40" data-cell="unspent">${fmtINR(row.unspent)}</td>
+            <td class="fin-col text-center" data-cell="meals">${row.invalid ? '<span class="text-rose-600 font-bold">CHECK</span>' : row.meals}</td>
+            <td class="fin-col text-right text-slate-600" data-cell="mRate">${row.mRate.toFixed(2)}</td>
+            <td class="fin-col text-right text-slate-600" data-cell="tRate">${row.tRate.toFixed(2)}</td>
+            <td class="fin-col text-right" data-cell="mealPrice">${fmtINR(row.mealPrice)}</td>
+            <td class="fin-col text-right" data-cell="tiffinPrice">${fmtINR(row.tiffinPrice)}</td>
+            <td class="fin-col text-right" data-cell="dth">${fmtINR(row.dth)}</td>
+            <td class="fin-col text-right" data-cell="san">${fmtINR(row.san)}</td>
+            <td class="fin-col text-right" data-cell="kit">${fmtINR(row.kit)}</td>
+            <td class="fin-col text-right" data-cell="toil">${fmtINR(row.toil)}</td>
+            <td class="fin-col text-right font-semibold text-emerald-800 bg-emerald-50/40" data-cell="totalExp">${fmtINR(row.totalExp)}</td>
+            <td class="fin-col text-right font-medium text-amber-800 bg-amber-50/40" data-cell="unspent">${fmtINR(row.unspent)}</td>
             <td class="no-print text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-0.5">
                 <button type="button" data-move-list="boarders" data-move-id="${row.id}" data-move-dir="-1" title="Move up"
@@ -1804,7 +1809,7 @@
         const id = parseInt(btn.dataset.deleteBoarder, 10);
         const b = state.boarders.find(x => x.id === id);
         if (!b) return;
-        openConfirm('Remove Boarder', `Remove "${b.name}" (Class ${b.class}) from the PMS list?`, () => {
+        openConfirm('Remove Boarder', `Remove "${b.name}" (Class ${b.class}) from the list?`, () => {
           state.boarders = state.boarders.filter(x => x.id !== id);
           const calc = computeAll();
           syncNonFoodPerBeneficiary(calc.totals.beneficiaries);
@@ -2072,6 +2077,17 @@
 
       document.getElementById('btnExportCsv').addEventListener('click', () => {
         const calc = computeAll();
+        const isMatron = document.body.classList.contains('matron-mode');
+        if (isMatron) {
+          const headers = ['Sl.No', 'Name', 'Class', 'Caste', 'Days Present'];
+          const lines = [headers.join(',')];
+          calc.rows.forEach(r => {
+            lines.push([r.sl, `"${r.name.replace(/"/g, '""')}"`, r.class, r.caste, r.days].join(','));
+          });
+          downloadFile(`Attendance_${state.month}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
+          showToast('Attendance CSV downloaded');
+          return;
+        }
         const headers = ['Sl.No', 'Name', 'Class', 'Caste', 'Days Present', 'Meals', 'Rate/Meal', 'Rate/Tiffin', 'Meal Price', 'Tiffin Price', 'DTH & Misc', 'Sanitation', 'Kitchen Mng', 'Toiletries', 'Total Exp', 'Unspent'];
         const lines = [headers.join(',')];
         calc.rows.forEach(r => {
