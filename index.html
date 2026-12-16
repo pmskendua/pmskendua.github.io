@@ -11,7 +11,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="pms-sync.js?v=5"></script>
+  <script src="pms-sync.js?v=6"></script>
   <style>
     :root {
       --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -22,7 +22,6 @@
       color: #0f172a;
       padding-bottom: 72px;
     }
-    /* Matron Isolation: Hide Asst. Supdt-only controls, financial KPIs, and restricted bottom tabs */
     body.matron-mode .asst-only,
     body.matron-mode .fin-kpi {
       display: none !important;
@@ -54,14 +53,8 @@
       border-color: #0f766e;
       box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
     }
-    .nav-btn.active {
-      color: #0f766e;
-      font-weight: 700;
-    }
-    .nav-btn.active .nav-icon-wrap {
-      background-color: #ccfbf1;
-      color: #0f766e;
-    }
+    .nav-btn.active { color: #0f766e; font-weight: 700; }
+    .nav-btn.active .nav-icon-wrap { background-color: #ccfbf1; color: #0f766e; }
     .pill-btn.active {
       background-color: #0f766e !important;
       color: #ffffff !important;
@@ -105,19 +98,26 @@
         </button>
       </div>
 
-      <!-- Month Picker & Today's Menu Row -->
-      <div class="flex items-center justify-between gap-2">
+      <!-- Month Picker, Check Sync & Today's Menu Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/20 px-2.5 py-1 rounded-full">
           <input id="monthPicker" type="month" value="2026-12"
             class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer [color-scheme:dark]" />
           <span id="daysInMonthBadge" class="text-[11px] font-bold bg-emerald-400/25 text-emerald-100 px-1.5 py-0.5 rounded-full">31d</span>
         </div>
 
-        <button id="btnTodaysMenu" type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold shadow transition">
-          <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
-          <span>Today's Menu</span>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="btnCheckSyncTop" type="button" title="Verify Cloud Sync vs APK"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Check Sync</span>
+          </button>
+          <button id="btnTodaysMenu" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold shadow transition">
+            <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+            <span>Today's Menu</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -132,6 +132,46 @@
 
     <!-- ==================== TAB 1: PMS & ATTENDANCE ==================== -->
     <section id="main-pms" class="main-tab-panel active-main space-y-3">
+
+      <!-- TOP CARD: Matron Past-Day Attendance Permissions Banner (Asst. Supdt Only) -->
+      <div id="asstPermissionsBanner" class="asst-only no-print hidden rounded-2xl bg-amber-50 border border-amber-200 shadow-sm p-3.5 space-y-2.5">
+        <div class="flex items-center gap-2 text-xs font-extrabold text-amber-950">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700 shrink-0"></i>
+          <span>Matron Past-Day Attendance Permissions (<span id="asstPermCount">0</span>)</span>
+        </div>
+        <div id="asstPermList" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- PERSISTENT 5-CARD KPI GRID (Asst. Supdt Only, Matches APK Layout) -->
+      <div class="fin-kpi asst-only no-print grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Active Boarders</div>
+          <div class="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
+            <span id="kpiActive">32</span> <span class="text-xs font-semibold text-slate-400">/ <span id="kpiTotal">35</span></span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Meals / Days</div>
+          <div class="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
+            <span id="kpiMeals">960</span> <span class="text-xs font-semibold text-slate-500">(<span id="kpiDays">480</span>d)</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Meal / Tiffin Rate</div>
+          <div class="mt-1 text-lg font-extrabold text-teal-700 tabular-nums">
+            <span id="kpiMealRate">₹20.10</span> <span class="text-xs font-semibold text-slate-400">/ <span id="kpiTiffinRate">₹6.77</span></span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Total Expenditure</div>
+          <div id="kpiTotalExp" class="mt-1 text-lg font-extrabold text-emerald-700 tabular-nums">₹0</div>
+        </div>
+        <div class="col-span-2 sm:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Unspent Balance</div>
+          <div id="kpiUnspent" class="mt-0.5 text-xl font-extrabold text-amber-700 tabular-nums">₹0</div>
+        </div>
+      </div>
+
       <!-- Asst. Supdt Sub-Navigation & Auto-Calculate Toggle -->
       <div class="asst-only no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
         <div class="flex flex-wrap items-center gap-2">
@@ -211,26 +251,6 @@
 
       <!-- SUB-TAB 1B: PMS CALCULATION SHEET (Asst. Supdt) -->
       <div id="sub-sheet" class="pms-sub-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-        <!-- Financial KPI Strip -->
-        <div class="fin-kpi no-print grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5">
-            <div class="text-[10px] font-semibold text-slate-500 uppercase">Active / Total</div>
-            <div class="text-base font-bold text-slate-900 tabular-nums"><span id="kpiActive">32</span> <span class="text-xs font-normal text-slate-500">/ <span id="kpiTotal">35</span></span></div>
-          </div>
-          <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5">
-            <div class="text-[10px] font-semibold text-slate-500 uppercase">Meal / Tiffin Rate</div>
-            <div class="text-base font-bold text-teal-700 tabular-nums"><span id="kpiMealRate">₹20.10</span> <span class="text-xs text-slate-500">/ <span id="kpiTiffinRate">₹6.77</span></span></div>
-          </div>
-          <div class="bg-emerald-50/70 rounded-xl border border-emerald-200 p-2.5">
-            <div class="text-[10px] font-semibold text-emerald-700 uppercase">Total Exp.</div>
-            <div id="kpiTotalExp" class="text-base font-bold text-emerald-800 tabular-nums">₹0</div>
-          </div>
-          <div class="bg-amber-50/70 rounded-xl border border-amber-200 p-2.5">
-            <div class="text-[10px] font-semibold text-amber-700 uppercase">Unspent</div>
-            <div id="kpiUnspent" class="text-base font-bold text-amber-800 tabular-nums">₹0</div>
-          </div>
-        </div>
-
         <div class="text-center border-b border-slate-200 pb-2 space-y-0.5">
           <h2 id="pmsSheetTitle" class="text-xs sm:text-sm font-bold uppercase text-slate-900">P.M.S. CALCULATION SHEET</h2>
           <p id="pmsSheetSub" class="text-[11px] font-semibold text-slate-600"></p>
@@ -306,7 +326,6 @@
 
     <!-- ==================== TAB 2: VOUCHERS & ABSTRACT ==================== -->
     <section id="main-vouchers" class="main-tab-panel hidden asst-only space-y-3">
-      <!-- Abstract Card -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
         <div class="text-center space-y-0.5">
           <h2 id="absTitle" class="text-sm font-bold uppercase text-slate-900">ABSTRACT OF P.M.S. CALCULATION</h2>
@@ -337,7 +356,6 @@
         <div id="absWordsBox" class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 text-center"></div>
       </div>
 
-      <!-- Expenditure Reconciliation -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -362,7 +380,6 @@
         </div>
       </div>
 
-      <!-- Grocery & Vegetable Voucher-1 (Odia) -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
         <div class="space-y-1">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -453,13 +470,11 @@
         </select>
       </div>
 
-      <!-- Non-Veg Schedule Card -->
       <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-3 space-y-1.5 text-xs">
         <div id="nonVegTitle" class="font-bold text-rose-900">Non-Veg Schedule:</div>
         <div id="nonVegList" class="flex flex-wrap gap-1.5"></div>
       </div>
 
-      <!-- Selected Day's 4 Meals -->
       <div id="menuDayCards" class="space-y-2.5"></div>
     </section>
 
@@ -530,6 +545,41 @@
     </div>
   </nav>
 
+  <!-- Cloud Sync Verification Modal ("Check Sync") -->
+  <div id="modalSyncCheck" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="bg-[#0d5c4d] text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-bold flex items-center gap-1.5"><i data-lucide="cloud-cog" class="w-4 h-4"></i> Cloud Sync Verification</h3>
+        <button id="btnCloseSyncModal" type="button" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-500 font-semibold">Status:</span>
+          <span id="syncStatusBadge" class="px-2.5 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700">Checking...</span>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1 text-[11px]">
+          <div><span class="text-slate-500">Path:</span> <code id="syncDocPath" class="font-bold text-slate-800 break-all">...</code></div>
+          <div><span class="text-slate-500">Last Cloud Update:</span> <strong id="syncLastUpdated" class="text-slate-800">—</strong></div>
+          <div><span class="text-slate-500">Updated By:</span> <strong id="syncUpdatedBy" class="text-slate-800">—</strong></div>
+        </div>
+        <table class="sheet-table w-full border-collapse tabular-nums">
+          <thead>
+            <tr>
+              <th class="text-left">Metric</th>
+              <th class="text-center">Local (Web)</th>
+              <th class="text-center">Cloud (APK/DB)</th>
+            </tr>
+          </thead>
+          <tbody id="syncCompareBody"></tbody>
+        </table>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btnSyncModalPull" type="button" class="flex-1 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">Pull Cloud Data</button>
+          <button id="btnSyncModalPush" type="button" class="flex-1 py-2 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 font-bold">Push Web Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Today's Hostel Menu Modal -->
   <div id="modalTodaysMenu" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
@@ -563,7 +613,6 @@
       </div>
 
       <div class="p-4 space-y-5 text-xs">
-        <!-- Export, Share & Print -->
         <div class="space-y-2">
           <div class="font-bold text-slate-500 uppercase tracking-wide text-[11px]">Export, Share &amp; Print (Offline)</div>
           <div class="grid grid-cols-2 gap-2">
@@ -577,9 +626,11 @@
           </div>
         </div>
 
-        <!-- Cloud Sync & Role Access -->
         <div class="space-y-2.5 border-t pt-4">
           <div class="font-bold text-slate-500 uppercase tracking-wide text-[11px]">Cloud Sync &amp; Role Access</div>
+          <button id="btnCheckSyncDrawer" type="button" class="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold">
+            Check Cloud Sync (Compare Web vs APK)
+          </button>
           <div class="grid grid-cols-2 gap-2">
             <button id="btnPushCloud" type="button" class="py-2 rounded-xl bg-teal-700 text-white font-bold">Push All to Cloud</button>
             <button id="btnPullCloud" type="button" class="py-2 rounded-xl border border-teal-300 bg-teal-50 text-teal-900 font-bold">Pull Cloud Data</button>
@@ -603,7 +654,6 @@
           </div>
         </div>
 
-        <!-- Hostel Type Switcher -->
         <div class="space-y-2 border-t pt-4">
           <div class="font-bold text-slate-500 uppercase tracking-wide text-[11px]">Hostel Type (Girls' / Boys')</div>
           <div class="grid grid-cols-2 gap-2">
@@ -618,7 +668,6 @@
           </div>
         </div>
 
-        <!-- School Profile & Monthly Rates -->
         <div class="space-y-2.5 border-t pt-4">
           <div class="font-bold text-slate-500 uppercase tracking-wide text-[11px]">School Profile &amp; Rate Rules</div>
           <input id="setSchoolName" type="text" placeholder="School Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300" />
@@ -738,12 +787,12 @@
           month: m,
           rollCallDate: getTodayStr(),
           stockDate: getTodayStr(),
-          autoCalcDays: false, // Unchecked by default so "Apply to Active" & manual Days Present work immediately
+          autoCalcDays: false,
           monthLocked: false,
-          unlockedDates: {}, // { "YYYY-MM-DD": true }
-          unlockRequests: {}, // { "YYYY-MM-DD": true }
-          dailyAttendance: {}, // { "YYYY-MM-DD": { [boarderId]: true } }
-          stockLedger: {}, // { "YYYY-MM-DD": { [articleId]: { opening, received, consumed } } }
+          unlockedDates: {},
+          unlockRequests: {},
+          dailyAttendance: {},
+          stockLedger: {},
           school: {
             name: 'Kendua Ashram School',
             address: 'KENDUA, RANPUR, NAYAGARH, 752023',
@@ -916,7 +965,36 @@
         return { dim, mealBudget, ratePerMeal, ratePerTiffin, rows, totals, stSum, scSum, nonFood, balMealTiffin, riceQty, riceAmt, chickenAmt, kathaAmt, foodDed, groceryTarget, groceryActual };
       }
 
-      // ---------- RENDER FUNCTIONS ----------
+      // ---------- RENDER TOP PERMISSIONS BANNER (ASST. SUPDT) ----------
+      function renderAsstPermissionsBanner() {
+        const banner = document.getElementById('asstPermissionsBanner');
+        const listEl = document.getElementById('asstPermList');
+        const countEl = document.getElementById('asstPermCount');
+        if (!banner || !listEl) return;
+
+        const reqs = Object.keys(state.unlockRequests || {}).filter(d => state.unlockRequests[d]);
+        const unlocked = Object.keys(state.unlockedDates || {}).filter(d => state.unlockedDates[d]);
+        const allDates = Array.from(new Set([...reqs, ...unlocked])).sort().reverse();
+
+        countEl.textContent = allDates.length;
+        banner.classList.toggle('hidden', allDates.length === 0);
+        if (allDates.length === 0) return;
+
+        listEl.innerHTML = allDates.map(d => {
+          const isUnlocked = Boolean(state.unlockedDates && state.unlockedDates[d]);
+          return `
+            <div class="inline-flex items-center gap-2 bg-white border border-amber-200 rounded-full px-3 py-1.5 shadow-sm text-xs">
+              <span class="font-extrabold text-slate-800">${escapeHtml(d)}</span>
+              ${isUnlocked
+                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Unlocked</span>
+                   <button type="button" data-perm-revoke="${escapeHtml(d)}" class="px-2.5 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px]">Revoke</button>`
+                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">Pending</span>
+                   <button type="button" data-perm-approve="${escapeHtml(d)}" class="px-2.5 py-0.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px]">Approve</button>`
+              }
+            </div>`;
+        }).join('');
+      }
+
       function renderRollCall() {
         const dim = getDaysInMonth(state.month);
         if (!state.rollCallDate || !state.rollCallDate.startsWith(state.month)) {
@@ -949,8 +1027,10 @@
 
         const allowBtn = document.getElementById('btnAllowMatronEdit');
         if (allowBtn) {
-          allowBtn.textContent = isUnlocked ? 'Lock Matron Edit' : 'Allow Matron Edit';
-          allowBtn.classList.toggle('bg-amber-100', isUnlocked);
+          allowBtn.textContent = isUnlocked ? 'Lock Past Date for Matron' : 'Allow Matron Edit';
+          allowBtn.className = isUnlocked
+            ? 'asst-only px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold'
+            : 'asst-only px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold';
         }
 
         let present = 0;
@@ -979,6 +1059,8 @@
       function renderPmsSheet(calc) {
         document.getElementById('kpiActive').textContent = calc.totals.active;
         document.getElementById('kpiTotal').textContent = calc.totals.boarders;
+        document.getElementById('kpiMeals').textContent = fmtINR(calc.totals.meals);
+        document.getElementById('kpiDays').textContent = fmtINR(calc.totals.days);
         document.getElementById('kpiMealRate').textContent = '₹' + calc.ratePerMeal.toFixed(2);
         document.getElementById('kpiTiffinRate').textContent = '₹' + calc.ratePerTiffin.toFixed(2);
         document.getElementById('kpiTotalExp').textContent = '₹' + fmtINR(calc.totals.totalExp);
@@ -1211,6 +1293,7 @@
         document.getElementById('daysInMonthBadge').textContent = calc.dim + 'd';
         document.getElementById('chkAutoCalcDays').checked = Boolean(state.autoCalcDays);
 
+        renderAsstPermissionsBanner();
         renderRollCall();
         renderPmsSheet(calc);
         renderMonthlyRegister();
@@ -1220,6 +1303,76 @@
         renderStock();
         renderSettingsUI();
         if (window.lucide) window.lucide.createIcons();
+      }
+
+      // ---------- CHECK CLOUD SYNC VERIFICATION ----------
+      function runCloudSyncCheck() {
+        const modal = document.getElementById('modalSyncCheck');
+        const badge = document.getElementById('syncStatusBadge');
+        const body = document.getElementById('syncCompareBody');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+        badge.textContent = 'Checking server...';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700';
+        body.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-500">Fetching live Firestore document...</td></tr>';
+
+        if (!window.pullKenduaMonthOnce) {
+          badge.textContent = 'Offline';
+          body.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-rose-600">Sync bridge unavailable.</td></tr>';
+          return;
+        }
+
+        window.pullKenduaMonthOnce(state.hostelType, state.month).then(res => {
+          document.getElementById('syncDocPath').textContent = res.path || '—';
+          const cloud = res.monthDoc;
+          if (!cloud) {
+            badge.textContent = 'No Cloud Doc Yet';
+            badge.className = 'px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800';
+            document.getElementById('syncLastUpdated').textContent = 'Not pushed yet';
+            document.getElementById('syncUpdatedBy').textContent = '—';
+            body.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-600">No Firestore document exists for this month yet. Tap <strong>Push Web Data</strong> to create it.</td></tr>';
+            return;
+          }
+
+          document.getElementById('syncLastUpdated').textContent = cloud.updatedAt ? new Date(cloud.updatedAt).toLocaleString() : 'Unknown';
+          document.getElementById('syncUpdatedBy').textContent = cloud.updatedBy || 'APK / Web';
+
+          const localB = state.boarders || [];
+          const cloudB = Array.isArray(cloud.boarders) ? cloud.boarders : [];
+          const localActive = localB.filter(b => (parseInt(b.days, 10) || 0) > 0).length;
+          const cloudActive = cloudB.filter(b => (parseInt(b.days, 10) || 0) > 0).length;
+          const localDays = localB.reduce((s, b) => s + (parseInt(b.days, 10) || 0), 0);
+          const cloudDays = cloudB.reduce((s, b) => s + (parseInt(b.days, 10) || 0), 0);
+          const localAttDates = Object.keys(state.dailyAttendance || {}).filter(d => d.startsWith(state.month + '-')).length;
+          const cloudAttDates = Object.keys(cloud.dailyAttendance || {}).filter(d => d.startsWith(state.month + '-')).length;
+          const localPerms = Object.keys(state.unlockedDates || {}).filter(k => state.unlockedDates[k]).length + '/' + Object.keys(state.unlockRequests || {}).filter(k => state.unlockRequests[k]).length;
+          const cloudPerms = Object.keys(cloud.unlockedDates || {}).filter(k => cloud.unlockedDates[k]).length + '/' + Object.keys(cloud.unlockRequests || {}).filter(k => cloud.unlockRequests[k]).length;
+          const localLock = state.monthLocked ? 'Locked' : 'Unlocked';
+          const cloudLock = cloud.monthLocked ? 'Locked' : 'Unlocked';
+
+          const metrics = [
+            ['Active / Total Boarders', `${localActive} / ${localB.length}`, `${cloudActive} / ${cloudB.length}`],
+            ['Total Days Present', String(localDays), String(cloudDays)],
+            ['Daily Roll Call Dates', String(localAttDates), String(cloudAttDates)],
+            ['Unlocked / Pending Dates', localPerms, cloudPerms],
+            ['Month Lock Status', localLock, cloudLock]
+          ];
+
+          let allMatch = true;
+          body.innerHTML = metrics.map(([lbl, lv, cv]) => {
+            const match = lv === cv;
+            if (!match) allMatch = false;
+            return `<tr class="${match ? '' : 'bg-amber-50'}">
+              <td class="font-semibold text-slate-800">${lbl}</td>
+              <td class="text-center font-bold">${lv}</td>
+              <td class="text-center font-bold ${match ? 'text-emerald-700' : 'text-rose-700'}">${cv}</td>
+            </tr>`;
+          }).join('');
+
+          badge.textContent = allMatch ? 'In Sync' : 'Out of Sync';
+          badge.className = allMatch
+            ? 'px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800'
+            : 'px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800';
+        });
       }
 
       // ---------- NAVIGATION ----------
@@ -1284,9 +1437,61 @@
         );
       }
 
+      function pullFromCloudManual() {
+        if (!window.pullKenduaMonthOnce) return;
+        window.pullKenduaMonthOnce(state.hostelType, state.month).then(res => {
+          if (res && res.monthDoc) {
+            if (Array.isArray(res.monthDoc.boarders)) state.boarders = res.monthDoc.boarders;
+            if (res.monthDoc.dailyAttendance) state.dailyAttendance = res.monthDoc.dailyAttendance;
+            if (res.monthDoc.unlockedDates) state.unlockedDates = res.monthDoc.unlockedDates;
+            if (res.monthDoc.unlockRequests) state.unlockRequests = res.monthDoc.unlockRequests;
+            if (typeof res.monthDoc.monthLocked === 'boolean') state.monthLocked = res.monthDoc.monthLocked;
+            saveState(false); renderAll(); showToast('Pulled latest cloud data');
+          } else showToast('No cloud data found for this month');
+        });
+      }
+
       // ---------- EVENT LISTENERS ----------
       document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchMainTab(b.dataset.mainTab)));
       document.querySelectorAll('[data-pms-sub]').forEach(b => b.addEventListener('click', () => switchPmsSub(b.dataset.pmsSub)));
+
+      // Top Permissions Banner Approve / Revoke
+      document.getElementById('asstPermList').addEventListener('click', (e) => {
+        const approveBtn = e.target.closest('[data-perm-approve]');
+        if (approveBtn) {
+          const d = approveBtn.dataset.permApprove;
+          state.unlockedDates[d] = true;
+          delete state.unlockRequests[d];
+          saveState(true); renderAll(); showToast('Approved Matron edit for ' + d);
+          return;
+        }
+        const revokeBtn = e.target.closest('[data-perm-revoke]');
+        if (revokeBtn) {
+          const d = revokeBtn.dataset.permRevoke;
+          delete state.unlockedDates[d];
+          saveState(true); renderAll(); showToast('Revoked Matron edit for ' + d);
+        }
+      });
+
+      // Check Sync Modal Triggers
+      document.getElementById('btnCheckSyncTop').addEventListener('click', runCloudSyncCheck);
+      document.getElementById('btnCheckSyncDrawer').addEventListener('click', () => {
+        document.getElementById('drawerSettings').classList.add('hidden');
+        runCloudSyncCheck();
+      });
+      document.getElementById('btnCloseSyncModal').addEventListener('click', () => {
+        document.getElementById('modalSyncCheck').classList.add('hidden');
+        document.getElementById('modalSyncCheck').classList.remove('flex');
+      });
+      document.getElementById('btnSyncModalPull').addEventListener('click', () => {
+        pullFromCloudManual();
+        setTimeout(runCloudSyncCheck, 600);
+      });
+      document.getElementById('btnSyncModalPush').addEventListener('click', () => {
+        saveState(true);
+        showToast('Pushed web data to cloud');
+        setTimeout(runCloudSyncCheck, 600);
+      });
 
       document.getElementById('monthPicker').addEventListener('change', (e) => {
         if (!e.target.value) return;
@@ -1306,11 +1511,7 @@
       });
 
       // Roll Call Controls
-      document.getElementById('rcDateInput').addEventListener('change', (e) => {
-        if (!e.target.value) return;
-        state.rollCallDate = e.target.value;
-        renderRollCall();
-      });
+      document.getElementById('rcDateInput').addEventListener('change', (e) => { if (e.target.value) { state.rollCallDate = e.target.value; renderRollCall(); } });
       document.getElementById('btnRcPrev').addEventListener('click', () => {
         const d = parseInt(state.rollCallDate.slice(8,10), 10) || 1;
         if (d > 1) { state.rollCallDate = `${state.month}-${String(d-1).padStart(2,'0')}`; renderRollCall(); }
@@ -1361,18 +1562,23 @@
 
       document.getElementById('btnRequestPermission').addEventListener('click', () => {
         state.unlockRequests[state.rollCallDate] = true;
-        saveState(true); renderRollCall(); showToast('Unlock request sent to Asst. Supdt');
+        saveState(true); renderAll(); showToast('Unlock request sent to Asst. Supdt');
       });
       document.getElementById('btnAllowMatronEdit').addEventListener('click', () => {
-        state.unlockedDates[state.rollCallDate] = !state.unlockedDates[state.rollCallDate];
-        if (state.unlockedDates[state.rollCallDate]) delete state.unlockRequests[state.rollCallDate];
-        saveState(true); renderRollCall();
-        showToast(state.unlockedDates[state.rollCallDate] ? 'Matron edit ALLOWED for ' + state.rollCallDate : 'Matron edit LOCKED');
+        if (state.unlockedDates[state.rollCallDate]) {
+          delete state.unlockedDates[state.rollCallDate];
+          showToast('Matron edit LOCKED for ' + state.rollCallDate);
+        } else {
+          state.unlockedDates[state.rollCallDate] = true;
+          delete state.unlockRequests[state.rollCallDate];
+          showToast('Matron edit ALLOWED for ' + state.rollCallDate);
+        }
+        saveState(true); renderAll();
       });
 
       ['rcSearch', 'rcFilterClass'].forEach(id => document.getElementById(id).addEventListener('input', renderRollCall));
 
-      // PMS Sheet Controls (Fixes Apply to Active)
+      // PMS Sheet Controls
       document.getElementById('pmsSearch').addEventListener('input', () => renderPmsSheet(computeAll()));
       document.getElementById('btnApplyBulkDays').addEventListener('click', () => {
         if (state.monthLocked) return showToast('Month is locked');
@@ -1415,7 +1621,6 @@
       document.getElementById('btnPrintPms').addEventListener('click', () => window.print());
       document.getElementById('btnPrintAbstract').addEventListener('click', () => window.print());
 
-      // Monthly Register 1-31 click toggle
       document.getElementById('regBody').addEventListener('click', (e) => {
         const td = e.target.closest('[data-reg-cell]');
         if (!td || state.monthLocked) return;
@@ -1571,16 +1776,7 @@
       });
 
       document.getElementById('btnPushCloud').addEventListener('click', () => { saveState(true); showToast('Pushed all data to cloud'); });
-      document.getElementById('btnPullCloud').addEventListener('click', () => {
-        if (!window.pullKenduaMonthOnce) return;
-        window.pullKenduaMonthOnce(state.hostelType, state.month).then(res => {
-          if (res && res.monthDoc && Array.isArray(res.monthDoc.boarders)) {
-            state.boarders = res.monthDoc.boarders;
-            if (res.monthDoc.dailyAttendance) state.dailyAttendance = res.monthDoc.dailyAttendance;
-            saveState(false); renderAll(); showToast('Pulled latest cloud data');
-          } else showToast('No cloud data found for this month');
-        });
-      });
+      document.getElementById('btnPullCloud').addEventListener('click', pullFromCloudManual);
 
       document.getElementById('btnSavePasswords').addEventListener('click', () => {
         const m = document.getElementById('inpNewMatronPwd').value.trim();
