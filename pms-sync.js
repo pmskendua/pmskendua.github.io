@@ -1,4 +1,4 @@
-// pms-sync.js — Shared Firebase Firestore, Anonymous Auth & Role Auth Bridge for PMS Kendua Web & APK
+// pms-sync.js — Shared Firebase Firestore, Anonymous Auth & Role Bridge for PMS Kendua Web & APK
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyDw1Np--87IxYeTZz-1AbSW4nc5rNSVEAA",
@@ -16,7 +16,7 @@
   const db = firebase.firestore();
   db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
-  // Ensure anonymous Firebase session exists so Firestore rule (request.auth != null) passes
+  // Establish anonymous Firebase Auth session so Firestore security rules (request.auth != null) pass
   const authReady = (typeof firebase.auth === "function")
     ? new Promise((resolve) => {
         const unsub = firebase.auth().onAuthStateChanged((user) => {
@@ -25,7 +25,7 @@
             resolve(user);
           } else {
             firebase.auth().signInAnonymously().catch((err) => {
-              console.warn("Anonymous auth failed:", err);
+              console.warn("Anonymous auth warning:", err);
               unsub();
               resolve(null);
             });
@@ -34,22 +34,47 @@
       })
     : Promise.resolve(null);
 
-  // Live passwords synced from schools/KENDUA/meta/auth (with offline defaults)
   const passwords = {
     matron: "Matronkendua@101",
     asst_supdt: "Asstsupdt@101"
   };
 
+  let remoteForceLogoutAt = null;
+
   authReady.then(() => {
     db.doc("schools/KENDUA/meta/auth").onSnapshot((snap) => {
       if (!snap.exists) return;
-      const d = snap.data();
+      const d = snap.data() || {};
       if (d.matronPassword) passwords.matron = d.matronPassword;
       if (d.asstPassword) passwords.asst_supdt = d.asstPassword;
-    }, (err) => console.warn("Auth doc sync warning:", err));
+
+      if (d.forceLogoutMatronAt) {
+        if (remoteForceLogoutAt === null) {
+          remoteForceLogoutAt = d.forceLogoutMatronAt;
+          const loginTs = sessionStorage.getItem("pms_kendua_login_ts") || "";
+          if (sessionStorage.getItem("pms_kendua_role") === "matron" && loginTs && loginTs < d.forceLogoutMatronAt) {
+            forceMatronSignOut();
+          }
+        } else if (d.forceLogoutMatronAt !== remoteForceLogoutAt) {
+          remoteForceLogoutAt = d.forceLogoutMatronAt;
+          if (sessionStorage.getItem("pms_kendua_role") === "matron") {
+            forceMatronSignOut();
+          }
+        }
+      }
+    }, (err) => console.warn("Auth doc listener warning:", err));
   });
 
-  // Inject Role Login Modal if not already present
+  function forceMatronSignOut() {
+    sessionStorage.removeItem("pms_kendua_role");
+    sessionStorage.removeItem("pms_kendua_login_ts");
+    injectRoleGate();
+    const cancelBtn = document.getElementById("pmsRoleCancel");
+    if (cancelBtn) cancelBtn.classList.add("hidden");
+    const gate = document.getElementById("pmsRoleGate");
+    if (gate) gate.classList.remove("hidden");
+  }
+
   function injectRoleGate() {
     if (document.getElementById("pmsRoleGate")) return;
     const gateHtml = `
@@ -98,6 +123,7 @@
       if (entered === passwords[role]) {
         document.getElementById("pmsRoleErr").classList.add("hidden");
         pwdInput.value = "";
+        sessionStorage.setItem("pms_kendua_login_ts", new Date().toISOString());
         applyRole(role);
       } else {
         document.getElementById("pmsRoleErr").classList.remove("hidden");
@@ -125,22 +151,23 @@
     const isMatron = role === "matron";
     document.body.classList.toggle("matron-mode", isMatron);
 
-    // Restrict Matron to Daily Attendance Roll Call & Odia Menu
-    document.querySelectorAll('[data-tab="pms"], [data-tab="abstract"], [data-tab="vouchers"], [data-tab="settings"], .asst-only').forEach((el) => {
-      el.classList.toggle("hidden", isMatron);
-    });
-
-    // Force Matron onto Daily Attendance Roll Call
-    if (isMatron) {
-      const rcTabBtn = document.querySelector('[data-tab="rollcall"]');
-      if (rcTabBtn) rcTabBtn.click();
+    const rolePill = document.getElementById("headerRoleBadge");
+    if (rolePill) {
+      rolePill.textContent = isMatron ? "Matron • KENDUA" : "Asst. Supdt • KENDUA";
     }
 
-    // Redirect Matron away from budget.html if opened directly
+    if (typeof window.onKenduaRoleApplied === "function") {
+      window.onKenduaRoleApplied(role);
+    }
+
     if (isMatron && location.pathname.endsWith("budget.html")) {
       location.href = "index.html";
     }
   }
+
+  window.getKenduaRole = function () {
+    return sessionStorage.getItem("pms_kendua_role") || "asst_supdt";
+  };
 
   window.pmsLogout = function () {
     injectRoleGate();
@@ -157,8 +184,32 @@
       cancelBtn.classList.toggle("hidden", !currentRole);
     }
     if (pwdInput) pwdInput.value = "";
-    document.getElementById("pmsRoleErr")?.classList.add("hidden");
+    const errEl = document.getElementById("pmsRoleErr");
+    if (errEl) errEl.classList.add("hidden");
     if (gate) gate.classList.remove("hidden");
+  };
+
+  window.updateKenduaPasswords = function (newMatronPwd, newAsstPwd) {
+    return authReady.then(() => {
+      const payload = { updatedAt: new Date().toISOString() };
+      if (newMatronPwd) {
+        passwords.matron = newMatronPwd;
+        payload.matronPassword = newMatronPwd;
+      }
+      if (newAsstPwd) {
+        passwords.asst_supdt = newAsstPwd;
+        payload.asstPassword = newAsstPwd;
+      }
+      return db.doc("schools/KENDUA/meta/auth").set(payload, { merge: true });
+    });
+  };
+
+  window.forceLogoutAllMatrons = function () {
+    return authReady.then(() => {
+      const ts = new Date().toISOString();
+      remoteForceLogoutAt = ts;
+      return db.doc("schools/KENDUA/meta/auth").set({ forceLogoutMatronAt: ts }, { merge: true });
+    });
   };
 
   window.addEventListener("DOMContentLoaded", () => {
@@ -167,41 +218,49 @@
     if (saved && passwords[saved]) applyRole(saved);
   });
 
-  // Two-Way Sync with schools/KENDUA/hostels/girls/months/{YYYY-MM}
+  // Two-Way Sync with schools/KENDUA/hostels/{girls|boys}/months/{YYYY-MM}
   let unsubMonth = null;
   let unsubExtra = null;
   let isRemote = false;
 
-  window.syncKenduaMonth = function (monthStr, onRemoteMonthDoc, onRemoteExtra) {
+  window.syncKenduaMonth = function (hostelType, monthStr, onRemoteMonthDoc, onRemoteExtra) {
     if (unsubMonth) { unsubMonth(); unsubMonth = null; }
     if (unsubExtra) { unsubExtra(); unsubExtra = null; }
+    const hostel = hostelType === "boys" ? "boys" : "girls";
 
     authReady.then(() => {
-      const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
-      const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
+      const monthRef = db.doc(`schools/KENDUA/hostels/${hostel}/months/${monthStr}`);
+      const extraRef = db.doc(`schools/KENDUA/hostels/${hostel}/months/${monthStr}/extra/web_state`);
 
       unsubMonth = monthRef.onSnapshot((snap) => {
         if (!snap.exists) return;
-        const data = snap.data();
         isRemote = true;
-        onRemoteMonthDoc(data);
-        isRemote = false;
+        try {
+          onRemoteMonthDoc(snap.data());
+        } finally {
+          isRemote = false;
+        }
       }, (err) => console.warn("Month sync warning:", err));
 
       unsubExtra = extraRef.onSnapshot((snap) => {
         if (!snap.exists) return;
         isRemote = true;
-        onRemoteExtra(snap.data());
-        isRemote = false;
+        try {
+          onRemoteExtra(snap.data());
+        } finally {
+          isRemote = false;
+        }
       }, (err) => console.warn("Extra sync warning:", err));
     });
   };
 
-  window.pushKenduaMonth = function (monthStr, monthPayload, extraPayload) {
+  window.pushKenduaMonth = function (hostelType, monthStr, monthPayload, extraPayload) {
     if (isRemote) return;
+    const hostel = hostelType === "boys" ? "boys" : "girls";
+
     authReady.then(() => {
-      const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
-      const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
+      const monthRef = db.doc(`schools/KENDUA/hostels/${hostel}/months/${monthStr}`);
+      const extraRef = db.doc(`schools/KENDUA/hostels/${hostel}/months/${monthStr}/extra/web_state`);
 
       if (monthPayload && typeof monthPayload === "object") {
         monthRef.set({
@@ -217,6 +276,18 @@
           updatedBy: sessionStorage.getItem("pms_kendua_role") || "web"
         }, { merge: true }).catch((err) => console.warn("Extra push warning:", err));
       }
+    });
+  };
+
+  window.pullKenduaMonthOnce = function (hostelType, monthStr) {
+    const hostel = hostelType === "boys" ? "boys" : "girls";
+    return authReady.then(async () => {
+      const monthSnap = await db.doc(`schools/KENDUA/hostels/${hostel}/months/${monthStr}`).get();
+      const extraSnap = await db.doc(`schools/KENDUA/hostels/${hostel}/months/${monthStr}/extra/web_state`).get();
+      return {
+        monthDoc: monthSnap.exists ? monthSnap.data() : null,
+        extraDoc: extraSnap.exists ? extraSnap.data() : null
+      };
     });
   };
 })();
