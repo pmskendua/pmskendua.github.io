@@ -1,4 +1,4 @@
-// pms-sync.js — Shared Firebase Firestore, Anonymous Auth, Role Access & Multi-Hostel Sync Bridge
+// pms-sync.js (v6) — Shared Firebase Firestore, Anonymous Auth, Role Access & Multi-Hostel Sync Bridge
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyDw1Np--87IxYeTZz-1AbSW4nc5rNSVEAA",
@@ -251,17 +251,21 @@
     });
   };
 
+  // Read-only server fetch used by the "Check Cloud Sync" button & manual Pull
   window.pullKenduaMonthOnce = function (hostelType, monthStr) {
-    if (!db) return Promise.resolve(null);
     const h = hostelType === "boys" ? "boys" : "girls";
+    const path = `schools/KENDUA/hostels/${h}/months/${monthStr}`;
+    if (!db) return Promise.resolve({ path, monthDoc: null, extraDoc: null, offline: true });
     return authReady.then(async () => {
       const [mSnap, eSnap] = await Promise.all([
-        db.doc(`schools/KENDUA/hostels/${h}/months/${monthStr}`).get(),
-        db.doc(`schools/KENDUA/hostels/${h}/months/${monthStr}/extra/web_state`).get()
+        db.doc(path).get({ source: "server" }).catch(() => db.doc(path).get()),
+        db.doc(`${path}/extra/web_state`).get({ source: "server" }).catch(() => db.doc(`${path}/extra/web_state`).get())
       ]);
       return {
+        path,
         monthDoc: mSnap.exists ? mSnap.data() : null,
-        extraDoc: eSnap.exists ? eSnap.data() : null
+        extraDoc: eSnap.exists ? eSnap.data() : null,
+        offline: false
       };
     });
   };
