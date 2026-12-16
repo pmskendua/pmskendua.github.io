@@ -1,4 +1,4 @@
-// pms-sync.js — Shared Firebase Firestore & Role Auth Bridge for PMS Kendua Web & APK
+// pms-sync.js — Shared Firebase Firestore, Anonymous Auth & Role Auth Bridge for PMS Kendua Web & APK
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyDw1Np--87IxYeTZz-1AbSW4nc5rNSVEAA",
@@ -12,8 +12,27 @@
   if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
   }
+
   const db = firebase.firestore();
   db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+  // Ensure anonymous Firebase session exists so Firestore rule (request.auth != null) passes
+  const authReady = (typeof firebase.auth === "function")
+    ? new Promise((resolve) => {
+        const unsub = firebase.auth().onAuthStateChanged((user) => {
+          if (user) {
+            unsub();
+            resolve(user);
+          } else {
+            firebase.auth().signInAnonymously().catch((err) => {
+              console.warn("Anonymous auth failed (check Firebase Console -> Authentication -> Sign-in method):", err);
+              unsub();
+              resolve(null);
+            });
+          }
+        });
+      })
+    : Promise.resolve(null);
 
   // Live passwords synced from schools/KENDUA/meta/auth (with offline defaults)
   const passwords = {
@@ -21,11 +40,13 @@
     asst_supdt: "Asstsupdt@101"
   };
 
-  db.doc("schools/KENDUA/meta/auth").onSnapshot((snap) => {
-    if (!snap.exists) return;
-    const d = snap.data();
-    if (d.matronPassword) passwords.matron = d.matronPassword;
-    if (d.asstPassword) passwords.asst_supdt = d.asstPassword;
+  authReady.then(() => {
+    db.doc("schools/KENDUA/meta/auth").onSnapshot((snap) => {
+      if (!snap.exists) return;
+      const d = snap.data();
+      if (d.matronPassword) passwords.matron = d.matronPassword;
+      if (d.asstPassword) passwords.asst_supdt = d.asstPassword;
+    }, (err) => console.warn("Auth doc sync warning:", err));
   });
 
   // Inject Role Login Modal if not already present
@@ -36,7 +57,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
           <div class="text-center">
             <h2 class="text-lg font-bold text-slate-900">Kendua Ashram School</h2>
-            <p class="text-xs text-slate-500 mt-0.5">P.M.S. Hostel Portal • Synced with Android APK</p>
+            <p class="text-xs text-slate-500 mt-0.5">P.M.S. Hostel Portal &bull; Synced with Android APK</p>
           </div>
           <div class="space-y-3 text-xs">
             <div>
@@ -110,44 +131,48 @@
   let isRemote = false;
 
   window.syncKenduaMonth = function (monthStr, onRemoteBoarders, onRemoteExtra) {
-    if (unsubMonth) unsubMonth();
-    if (unsubExtra) unsubExtra();
+    if (unsubMonth) { unsubMonth(); unsubMonth = null; }
+    if (unsubExtra) { unsubExtra(); unsubExtra = null; }
 
-    const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
-    const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
+    authReady.then(() => {
+      const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
+      const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
 
-    unsubMonth = monthRef.onSnapshot((snap) => {
-      if (!snap.exists) return;
-      const data = snap.data();
-      if (Array.isArray(data.boarders)) {
+      unsubMonth = monthRef.onSnapshot((snap) => {
+        if (!snap.exists) return;
+        const data = snap.data();
+        if (Array.isArray(data.boarders)) {
+          isRemote = true;
+          onRemoteBoarders(data.boarders);
+          isRemote = false;
+        }
+      }, (err) => console.warn("Month sync warning:", err));
+
+      unsubExtra = extraRef.onSnapshot((snap) => {
+        if (!snap.exists) return;
         isRemote = true;
-        onRemoteBoarders(data.boarders);
+        onRemoteExtra(snap.data());
         isRemote = false;
-      }
-    });
-
-    unsubExtra = extraRef.onSnapshot((snap) => {
-      if (!snap.exists) return;
-      isRemote = true;
-      onRemoteExtra(snap.data());
-      isRemote = false;
+      }, (err) => console.warn("Extra sync warning:", err));
     });
   };
 
   window.pushKenduaMonth = function (monthStr, boardersArray, extraPayload) {
     if (isRemote) return;
-    const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
-    const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
+    authReady.then(() => {
+      const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
+      const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
 
-    if (Array.isArray(boardersArray)) {
-      monthRef.set({ boarders: boardersArray }, { merge: true }).catch(() => {});
-    }
-    if (extraPayload) {
-      extraRef.set({
-        ...extraPayload,
-        updatedAt: new Date().toISOString(),
-        updatedBy: sessionStorage.getItem("pms_kendua_role") || "web"
-      }, { merge: true }).catch(() => {});
-    }
+      if (Array.isArray(boardersArray)) {
+        monthRef.set({ boarders: boardersArray }, { merge: true }).catch((err) => console.warn("Boarders push warning:", err));
+      }
+      if (extraPayload) {
+        extraRef.set({
+          ...extraPayload,
+          updatedAt: new Date().toISOString(),
+          updatedBy: sessionStorage.getItem("pms_kendua_role") || "web"
+        }, { merge: true }).catch((err) => console.warn("Extra push warning:", err));
+      }
+    });
   };
 })();
