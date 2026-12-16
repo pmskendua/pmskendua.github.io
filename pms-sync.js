@@ -98,21 +98,34 @@
     pwdInput.addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin(); });
   }
 
-  function applyRole(role) {
+    function applyRole(role) {
     sessionStorage.setItem("pms_kendua_role", role);
     const gate = document.getElementById("pmsRoleGate");
     if (gate) gate.classList.add("hidden");
 
     const isMatron = role === "matron";
-    // Restrict Matron to Roll Call (PMS Sheet) & Odia Menu
+    document.body.classList.toggle("matron-mode", isMatron);
+
+    // Restrict Matron to Attendance Roll Call & Odia Menu
     document.querySelectorAll('[data-tab="abstract"], [data-tab="vouchers"], [data-tab="settings"], .asst-only').forEach((el) => {
       el.classList.toggle("hidden", isMatron);
     });
+
+    // Rename first tab & sheet heading for Matron vs Asst. Supdt
+    const firstTabLabel = document.querySelector('[data-tab="pms"] span');
+    if (firstTabLabel) {
+      firstTabLabel.textContent = isMatron ? "Attendance Roll Call" : "PMS Sheet";
+    }
+    const pmsTitle = document.getElementById("pmsPrintTitle");
+    if (pmsTitle && isMatron) {
+      pmsTitle.textContent = "HOSTEL BOARDERS ATTENDANCE ROLL CALL — KENDUA ASHRAM SCHOOL";
+    }
+
     // Redirect Matron away from budget.html if opened directly
     if (isMatron && location.pathname.endsWith("budget.html")) {
       location.href = "index.html";
     }
-  }
+    }
 
   window.pmsLogout = function () {
     sessionStorage.removeItem("pms_kendua_role");
