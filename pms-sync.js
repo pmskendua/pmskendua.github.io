@@ -125,25 +125,15 @@
     const isMatron = role === "matron";
     document.body.classList.toggle("matron-mode", isMatron);
 
-    // Restrict Matron to Attendance Roll Call & Odia Menu
-    document.querySelectorAll('[data-tab="abstract"], [data-tab="vouchers"], [data-tab="settings"], .asst-only').forEach((el) => {
+    // Restrict Matron to Daily Attendance Roll Call & Odia Menu
+    document.querySelectorAll('[data-tab="pms"], [data-tab="abstract"], [data-tab="vouchers"], [data-tab="settings"], .asst-only').forEach((el) => {
       el.classList.toggle("hidden", isMatron);
     });
 
-    // Rename first tab & sheet heading for Matron vs Asst. Supdt
-    const firstTabLabel = document.querySelector('[data-tab="pms"] span');
-    if (firstTabLabel) {
-      firstTabLabel.textContent = isMatron ? "Attendance Roll Call" : "PMS Sheet";
-    }
-    const pmsTitle = document.getElementById("pmsPrintTitle");
-    if (pmsTitle && isMatron) {
-      pmsTitle.textContent = "HOSTEL BOARDERS ATTENDANCE ROLL CALL — KENDUA ASHRAM SCHOOL";
-    }
-
-    // Force Matron onto Attendance Roll Call if an Assistant Supdt tab was previously open
+    // Force Matron onto Daily Attendance Roll Call
     if (isMatron) {
-      const pmsTabBtn = document.querySelector('[data-tab="pms"]');
-      if (pmsTabBtn) pmsTabBtn.click();
+      const rcTabBtn = document.querySelector('[data-tab="rollcall"]');
+      if (rcTabBtn) rcTabBtn.click();
     }
 
     // Redirect Matron away from budget.html if opened directly
@@ -182,7 +172,7 @@
   let unsubExtra = null;
   let isRemote = false;
 
-  window.syncKenduaMonth = function (monthStr, onRemoteBoarders, onRemoteExtra) {
+  window.syncKenduaMonth = function (monthStr, onRemoteMonthDoc, onRemoteExtra) {
     if (unsubMonth) { unsubMonth(); unsubMonth = null; }
     if (unsubExtra) { unsubExtra(); unsubExtra = null; }
 
@@ -193,11 +183,9 @@
       unsubMonth = monthRef.onSnapshot((snap) => {
         if (!snap.exists) return;
         const data = snap.data();
-        if (Array.isArray(data.boarders)) {
-          isRemote = true;
-          onRemoteBoarders(data.boarders);
-          isRemote = false;
-        }
+        isRemote = true;
+        onRemoteMonthDoc(data);
+        isRemote = false;
       }, (err) => console.warn("Month sync warning:", err));
 
       unsubExtra = extraRef.onSnapshot((snap) => {
@@ -209,14 +197,18 @@
     });
   };
 
-  window.pushKenduaMonth = function (monthStr, boardersArray, extraPayload) {
+  window.pushKenduaMonth = function (monthStr, monthPayload, extraPayload) {
     if (isRemote) return;
     authReady.then(() => {
       const monthRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}`);
       const extraRef = db.doc(`schools/KENDUA/hostels/girls/months/${monthStr}/extra/web_state`);
 
-      if (Array.isArray(boardersArray)) {
-        monthRef.set({ boarders: boardersArray }, { merge: true }).catch((err) => console.warn("Boarders push warning:", err));
+      if (monthPayload && typeof monthPayload === "object") {
+        monthRef.set({
+          ...monthPayload,
+          updatedAt: new Date().toISOString(),
+          updatedBy: sessionStorage.getItem("pms_kendua_role") || "web"
+        }, { merge: true }).catch((err) => console.warn("Month push warning:", err));
       }
       if (extraPayload) {
         extraRef.set({
