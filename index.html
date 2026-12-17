@@ -101,7 +101,7 @@
       border-color: #0f766e !important;
     }
 
-    /* Official Government Print / PDF Portal Styles (v12 Exact A4 Fit — Browser Print + PDF) */
+    /* Official Government Print / PDF Portal Styles (v13 Proportional Widths & Row Heights) */
     .v6-pdf-page {
       width: 100% !important;
       max-width: 100% !important;
@@ -113,21 +113,25 @@
       padding: 4px 6px !important;
       color: #000000 !important;
     }
-    .v7-pms-page {
+    .v7-pms-page,
+    .v7-abstract-page {
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
     }
     #pdfCaptureOverlay .v7-pms-page,
     #pdfCaptureOverlay .v7-abstract-page {
-      min-height: 700px !important;
+      min-height: 730px !important;
     }
     .v7-pms-page .official-print-table th,
     .v7-pms-page .official-print-table td {
-      padding: 2.2px 3.5px !important;
-      font-size: 9px !important;
+      padding: 2px 3.5px !important;
+      font-size: 9.2px !important;
       line-height: 1.18 !important;
       white-space: nowrap !important;
+    }
+    .v7-pms-page .official-print-table tbody td {
+      height: 24px !important;
     }
     .v7-pms-page .official-print-table thead th {
       font-size: 8.2px !important;
@@ -139,56 +143,68 @@
       word-break: normal !important;
     }
     .v7-abstract-page {
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: space-between !important;
       padding: 10px 8px !important;
     }
     .v7-abstract-page .official-print-table th,
     .v7-abstract-page .official-print-table td {
-      padding: 8px 6px !important;
+      padding: 6px 5px !important;
       font-size: 11px !important;
       line-height: 1.3 !important;
       white-space: nowrap !important;
     }
+    .v7-abstract-page .official-print-table tbody td {
+      height: 40px !important;
+    }
     .v7-budget-page .official-print-table th,
     .v7-budget-page .official-print-table td {
-      padding: 1.4px 2.5px !important;
+      padding: 1px 2.5px !important;
       font-size: 7.8px !important;
-      line-height: 1.15 !important;
+      line-height: 1.12 !important;
       white-space: nowrap !important;
+    }
+    .v7-budget-page .official-print-table tbody td {
+      height: 15.8px !important;
     }
     .v7-budget-page .official-print-table thead th {
       white-space: normal !important;
     }
     .v7-stock-page .official-print-table th,
     .v7-stock-page .official-print-table td {
-      padding: 1.8px 2.5px !important;
+      padding: 1.5px 2.5px !important;
       font-size: 8px !important;
       line-height: 1.15 !important;
       white-space: nowrap !important;
+    }
+    .v7-stock-page .official-print-table tbody td {
+      height: 21.5px !important;
     }
     .v7-stock-page .official-print-table thead th {
       white-space: normal !important;
     }
     .v7-att-page .official-print-table th,
     .v7-att-page .official-print-table td {
-      padding: 1.8px 3px !important;
+      padding: 1.5px 3px !important;
       font-size: 8.5px !important;
       line-height: 1.15 !important;
       white-space: nowrap !important;
     }
+    .v7-att-page .official-print-table tbody td {
+      height: 18px !important;
+    }
     .v7-voucher-page .official-print-table th,
     .v7-voucher-page .official-print-table td {
-      padding: 2.5px 4px !important;
+      padding: 2px 3.5px !important;
       font-size: 9px !important;
-      line-height: 1.2 !important;
+      line-height: 1.18 !important;
+    }
+    .v7-voucher-page .gv-main-table tbody td {
+      height: 20.5px !important;
     }
     .official-print-table {
       width: 100% !important;
       max-width: 100% !important;
       border-collapse: collapse;
-      table-layout: auto;
+      table-layout: fixed;
       font-size: 8.8px;
       color: #000000;
     }
@@ -196,6 +212,7 @@
     .official-print-table td {
       border: 1px solid #000000 !important;
       padding: 2px 3.5px !important;
+      vertical-align: middle !important;
       word-break: normal;
       overflow-wrap: break-word;
     }
@@ -638,7 +655,7 @@
 
         <div class="no-print flex flex-wrap items-center gap-2">
           <button id="btnAddBudgetArticle" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add Article</button>
-          <button id="btnToggleBudgetAllCols" type="button" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs font-bold">Edit Rate/Qty Cols: Off</button>
+          <button id="btnToggleBudgetAllCols" type="button" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs font-bold">Edit Rate/Qty/Days: Off</button>
           <button id="btnManageBudget" type="button" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold">Manage List</button>
           <button id="btnClearBudget" type="button" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">Clear Data</button>
           <button id="btnOpenBudgetPrint" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Print / PDF</button>
@@ -750,60 +767,58 @@
 
       <!-- ==================== TAB 5: STOCK REGISTER (APK-EXACT HEADER, STRICT SINGLE-COLUMN STEP & AUTO-PREFILL) ==================== -->
       <section id="main-stock" class="main-tab-panel hidden asst-only space-y-3">
-        <!-- Rose Header Card Matching APK 1:1 -->
-        <div class="rounded-2xl bg-rose-50/70 border border-rose-200 shadow-sm p-3.5 space-y-2.5">
-          <!-- Row 1: Date Stepper -->
-          <div class="flex items-center gap-2">
-            <button id="btnStockPrev" type="button" class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&lt;</button>
-            <input id="stockDateInput" type="date" class="px-3.5 py-1.5 rounded-full border border-rose-300 bg-white text-xs sm:text-sm font-bold text-rose-900 focus:outline-none" />
-            <button id="btnStockNext" type="button" class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&gt;</button>
+        <!-- Compact 3-Row Stock Header -->
+        <div class="rounded-2xl bg-rose-50/70 border border-rose-200 shadow-sm p-3 space-y-2">
+          <!-- Row 1: Date Stepper + Special Dish (Left) & Mode Toggle (Right) -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5">
+                <button id="btnStockPrev" type="button" class="w-8 h-8 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&lt;</button>
+                <input id="stockDateInput" type="date" class="px-3 py-1 rounded-full border border-rose-300 bg-white text-xs font-bold text-rose-900 focus:outline-none" />
+                <button id="btnStockNext" type="button" class="w-8 h-8 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&gt;</button>
+              </div>
+              <span id="stockSpecialBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-sm">
+                Tue, 01 Dec, 2026 &bull; Egg Curry (Tue)
+              </span>
+            </div>
+            <div class="no-print flex items-center gap-1.5">
+              <button type="button" data-smode="entry" class="pill-btn active px-3.5 py-1 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">Data Entry</button>
+              <button type="button" data-smode="mtd" class="pill-btn px-3.5 py-1 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">Month-to-Date</button>
+            </div>
           </div>
 
-          <!-- Row 2: Full Crimson Day & Special Dish Pill -->
-          <div>
-            <span id="stockSpecialBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-sm">
-              Tue, 01 Dec, 2026 &bull; Egg Curry (Tue)
-            </span>
+          <!-- Row 2: Step Selector (Left) & Actions (Right) -->
+          <div class="no-print flex flex-wrap items-center justify-between gap-2">
+            <div id="stockStepBtns" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-sstep="opening" class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">1 &bull; Opening</button>
+              <button type="button" data-sstep="received" class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">2 &bull; Received</button>
+              <button type="button" data-sstep="consumption" class="pill-btn active px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">3 &bull; Consumption</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnManageStock" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-300 bg-white text-slate-800 text-xs font-bold">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span>Manage Stock</span>
+              </button>
+              <button id="btnClearStock" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                <span>Clear Data</span>
+              </button>
+              <button id="btnOpenStockPrint" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0d5c4d] hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>Print 4-Row PDF</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Row 3: Mode Toggle (Data Entry vs Month-to-Date) -->
+          <!-- Row 3: No. of Boarders (Left) + Search (Center) + Compact Item Count Badge (Right) -->
           <div class="no-print flex flex-wrap items-center gap-2">
-            <button type="button" data-smode="entry" class="pill-btn active px-4 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">Data Entry</button>
-            <button type="button" data-smode="mtd" class="pill-btn px-4 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">Month-to-Date</button>
-          </div>
-
-          <!-- Row 4: Step Selector (1 Opening, 2 Received, 3 Consumption) -->
-          <div id="stockStepBtns" class="no-print flex flex-wrap items-center gap-1.5">
-            <button type="button" data-sstep="opening" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">1 &bull; Opening</button>
-            <button type="button" data-sstep="received" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">2 &bull; Received</button>
-            <button type="button" data-sstep="consumption" class="pill-btn active px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white text-slate-700">3 &bull; Consumption</button>
-          </div>
-
-          <!-- Row 5: Manage Stock, Clear Data, Print 4-Row PDF -->
-          <div class="no-print flex flex-wrap items-center gap-2">
-            <button id="btnManageStock" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 bg-white text-slate-800 text-xs font-bold">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-              <span>Manage Stock</span>
-            </button>
-            <button id="btnClearStock" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
-              <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
-              <span>Clear Data</span>
-            </button>
-            <button id="btnOpenStockPrint" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0d5c4d] hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-              <span>Print 4-Row PDF</span>
-            </button>
-          </div>
-
-          <!-- Row 6: No. of Boarders + Search + Item Count -->
-          <div class="no-print flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-1.5 bg-white border border-rose-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-rose-950 shrink-0">
+            <label class="inline-flex items-center gap-1.5 bg-white border border-rose-300 rounded-xl px-2.5 py-1 text-xs font-extrabold text-rose-950 shrink-0">
               <span>No. of Boarders:</span>
               <input id="stockBoardersInput" type="number" min="1" max="500" class="w-14 border border-slate-300 rounded px-1.5 py-0.5 text-center font-extrabold" />
             </label>
-            <input id="stockSearch" type="text" placeholder="Search Odia article..." class="flex-1 min-w-[150px] px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+            <input id="stockSearch" type="text" placeholder="Search Odia article..." class="flex-1 min-w-[150px] px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl" />
+            <span id="stockMetaNote" title="7 double food pairs combined" class="px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-[11px] font-extrabold text-slate-700 shrink-0">54 items</span>
           </div>
-          <div id="stockMetaNote" class="text-xs text-slate-600 font-bold">Showing 54 merged stock items (7 double food pairs combined)</div>
         </div>
 
         <!-- Dynamic Step Title Card + Table (Matching APK 1:1) -->
@@ -2593,7 +2608,7 @@ const APK_WEEKLY_MENU_BASE = [
         const mHeading = formatMonthHeading(state.month);
         const mUpper = formatMonthUpper(state.month);
         const formulaLine = `Meal Amount for the Month=${fmt2(r.ceiling)}-(Tiffin/Breakfast ${fmt2(r.tiffin)}+ DTH & Misc. Exp. ${fmt2(r.dthMisc)}+ Sanitation ${fmt2(r.sanitation)}+ Kitchen Mng. ${fmt2(r.kitchen)}+ Toiletries(${genderTitle}) ${fmt2(r.toiletries)})=${fmt2(calc.mealBudget)}`;
-        const vth = (lines, w, h, rowspan) => `<th ${rowspan ? 'rowspan="2"' : ''} style="width:${w}px;padding:3px 2px !important;vertical-align:middle;text-align:center;background:#ffffff !important;">${svgVHeader(lines, Math.max(22, w - 2), h, 10)}</th>`;
+        const vth = (lines, svgW, h, rowspan) => `<th ${rowspan ? 'rowspan="2"' : ''} style="padding:3px 2px !important;vertical-align:middle;text-align:center;background:#ffffff !important;">${svgVHeader(lines, svgW, h, 10)}</th>`;
 
         const rowCells = (lbl, g, bold) => `
           <td class="text-center ${bold ? 'font-extrabold' : 'font-bold'}">${lbl}</td>
@@ -2619,26 +2634,32 @@ const APK_WEEKLY_MENU_BASE = [
                 <div style="font-size:9.5px;font-weight:700;margin-top:4px;">${escapeHtml(formulaLine)}</div>
                 <div style="font-size:9px;font-weight:700;margin-top:2px;">${escapeHtml(state.school.resolution)}</div>
               </div>
-              <table class="official-print-table tabular-nums" style="border:1.5px solid #000;">
+              <table class="official-print-table tabular-nums" style="border:1.5px solid #000;table-layout:fixed;">
+                <colgroup>
+                  <col style="width:4.0%;" /><col style="width:10.0%;" /><col style="width:5.5%;" /><col style="width:5.5%;" />
+                  <col style="width:5.5%;" /><col style="width:6.0%;" /><col style="width:9.0%;" /><col style="width:8.0%;" />
+                  <col style="width:7.0%;" /><col style="width:7.0%;" /><col style="width:7.0%;" /><col style="width:7.5%;" />
+                  <col style="width:9.5%;" /><col style="width:8.5%;" />
+                </colgroup>
                 <thead>
                   <tr>
-                    ${vth(['Month'], 38, 105, true)}
-                    <th rowspan="2" style="width:92px;font-weight:800;font-size:11px !important;background:#fff !important;">Category</th>
-                    ${vth(['No. of', 'Boarders'], 46, 105, true)}
-                    ${vth(['No. of', 'Beneficiaries'], 48, 105, true)}
-                    ${vth(['No. of days', 'Present'], 48, 105, true)}
-                    ${vth(['No. of Meals', 'Consumed'], 52, 105, true)}
+                    ${vth(['Month'], 26, 105, true)}
+                    <th rowspan="2" style="font-weight:800;font-size:11px !important;background:#fff !important;">Category</th>
+                    ${vth(['No. of', 'Boarders'], 32, 105, true)}
+                    ${vth(['No. of', 'Beneficiaries'], 32, 105, true)}
+                    ${vth(['No. of days', 'Present'], 32, 105, true)}
+                    ${vth(['No. of Meals', 'Consumed'], 34, 105, true)}
                     <th colspan="6" style="font-weight:800;font-size:11px !important;padding:5px 4px !important;background:#fff !important;">Various Expenditure For The Month</th>
-                    <th rowspan="2" style="width:80px;font-weight:800;font-size:9.5px !important;line-height:1.25;background:#fff !important;">Total<br/>Expenditure<br/>Incurred<br/>During The<br/>Month</th>
-                    <th rowspan="2" style="width:72px;font-weight:800;font-size:10px !important;line-height:1.25;background:#fff !important;">Unspent<br/>Amount</th>
+                    <th rowspan="2" style="font-weight:800;font-size:9.5px !important;line-height:1.25;background:#fff !important;">Total<br/>Expenditure<br/>Incurred<br/>During The<br/>Month</th>
+                    <th rowspan="2" style="font-weight:800;font-size:10px !important;line-height:1.25;background:#fff !important;">Unspent<br/>Amount</th>
                   </tr>
                   <tr>
-                    ${vth(['Meal Price'], 66, 86, false)}
-                    ${vth(['Tiffin Price'], 62, 86, false)}
-                    ${vth(['DTH & Misc.'], 56, 86, false)}
-                    ${vth(['Sanitation'], 56, 86, false)}
-                    ${vth(['Kitchen', 'Management'], 56, 86, false)}
-                    ${vth(['Toiletries', `Etc.(${genderTitle})`], 62, 86, false)}
+                    ${vth(['Meal Price'], 28, 86, false)}
+                    ${vth(['Tiffin Price'], 28, 86, false)}
+                    ${vth(['DTH & Misc.'], 28, 86, false)}
+                    ${vth(['Sanitation'], 28, 86, false)}
+                    ${vth(['Kitchen', 'Management'], 32, 86, false)}
+                    ${vth(['Toiletries', `Etc.(${genderTitle})`], 32, 86, false)}
                   </tr>
                   <tr style="font-size:9.5px;font-weight:700;text-align:center;background:#fff;">
                     ${Array.from({length:14}, (_,n)=>`<td style="padding:2px !important;">${n+1}</td>`).join('')}
@@ -2706,16 +2727,22 @@ const APK_WEEKLY_MENU_BASE = [
                 <div style="border:1.5px solid #000;background:#d9ead3;text-align:center;padding:4px 6px;margin-bottom:5px;font-weight:800;font-size:11.5px;">
                   DAILY HOSTEL ROLL CALL — ${escapeHtml(state.school.name.toUpperCase())} (${escapeHtml(dStr)}) &bull; Present: ${pCount} / ${state.boarders.length}
                 </div>
-                <table class="official-print-table tabular-nums">
-                  <thead><tr style="background:#f1f5f9;"><th style="width:36px;">Sl.</th><th class="text-left">Boarder Name</th><th style="width:60px;">Class</th><th style="width:60px;">Caste</th><th style="width:90px;">Status</th></tr></thead>
+                <table class="official-print-table tabular-nums" style="table-layout:fixed;">
+                  <colgroup>
+                    <col style="width:6%;" /><col style="width:48%;" /><col style="width:14%;" /><col style="width:14%;" /><col style="width:18%;" />
+                  </colgroup>
+                  <thead><tr style="background:#f1f5f9;"><th>Sl.</th><th class="text-left">Boarder Name</th><th>Class</th><th>Caste</th><th>Status</th></tr></thead>
                   <tbody>${rows}</tbody>
                 </table>
               </div>`;
           }).join('');
         }
-        let head = '<tr><th class="text-left" style="min-width:130px;">Boarder</th>';
-        for (let d = 1; d <= dim; d++) head += `<th style="width:20px;">${d}</th>`;
-        head += '<th style="width:28px;">Tot</th></tr>';
+        const dayPct = (77.5 / dim).toFixed(4);
+        let colgroup = '<colgroup><col style="width:18%;" />';
+        let head = '<tr><th class="text-left">Boarder</th>';
+        for (let d = 1; d <= dim; d++) { colgroup += `<col style="width:${dayPct}%;" />`; head += `<th>${d}</th>`; }
+        colgroup += '<col style="width:4.5%;" /></colgroup>';
+        head += '<th>Tot</th></tr>';
         const chunks = [];
         for (let i = 0; i < state.boarders.length; i += RPP) chunks.push(state.boarders.slice(i, i + RPP));
         if (!chunks.length) chunks.push([]);
@@ -2735,7 +2762,7 @@ const APK_WEEKLY_MENU_BASE = [
               <div style="border:1.5px solid #000;background:#d9ead3;text-align:center;padding:4px 6px;margin-bottom:5px;font-weight:800;font-size:11.5px;">
                 MONTHLY ATTENDANCE REGISTER (1–${dim}) — ${escapeHtml(state.school.name.toUpperCase())} (${escapeHtml(formatMonthUpper(state.month))})
               </div>
-              <table class="official-print-table tabular-nums"><thead>${head}</thead><tbody>${body}</tbody></table>
+              <table class="official-print-table tabular-nums" style="table-layout:fixed;">${colgroup}<thead>${head}</thead><tbody>${body}</tbody></table>
             </div>`;
         }).join('');
       }
@@ -2765,7 +2792,11 @@ const APK_WEEKLY_MENU_BASE = [
               <div style="font-size:10px;font-weight:700;">${escapeHtml(state.school.name)}, ${escapeHtml(state.school.address)}</div>
               <div style="font-size:9.5px;margin-top:2px;">Target Net Balance: ₹${fmt2(calc.groceryTarget)} &nbsp;|&nbsp; Voucher Total: ₹${fmt2(calc.groceryActual)}</div>
             </div>
-            <table class="official-print-table tabular-nums">
+            <table class="official-print-table gv-main-table tabular-nums" style="table-layout:fixed;">
+              <colgroup>
+                <col style="width:3%;" /><col style="width:23%;" /><col style="width:7%;" /><col style="width:8%;" /><col style="width:9%;" />
+                <col style="width:3%;" /><col style="width:23%;" /><col style="width:7%;" /><col style="width:8%;" /><col style="width:9%;" />
+              </colgroup>
               <thead>
                 <tr style="background:#f1f5f9;">
                   <th>Sl</th><th class="text-left">ଦ୍ରବ୍ୟ (Product)</th><th>Qty</th><th>Rate</th><th>Total</th>
@@ -2801,7 +2832,8 @@ const APK_WEEKLY_MENU_BASE = [
             return `
               <div style="border:1px solid #000;padding:4px;">
                 <div style="font-weight:800;font-size:10px;background:#f1f5f9;padding:3px;border-bottom:1px solid #000;">${g.title} — Total: ₹${fmt2(sum)}</div>
-                <table class="official-print-table tabular-nums">
+                <table class="official-print-table tabular-nums" style="table-layout:fixed;">
+                  <colgroup><col style="width:46%;" /><col style="width:16%;" /><col style="width:18%;" /><col style="width:20%;" /></colgroup>
                   <thead><tr><th class="text-left">Item</th><th>Qty</th><th>Rate</th><th>Amt</th></tr></thead>
                   <tbody>${g.items.map(it => `<tr><td class="text-left">${escapeHtml(it.product)}</td><td class="text-center">${it.qty}</td><td class="text-right">${fmt2(it.rate)}</td><td class="text-right font-bold">${fmt2(Math.round((Number(it.qty)||0)*(Number(it.rate)||0)))}</td></tr>`).join('')}</tbody>
                 </table>
@@ -2812,7 +2844,8 @@ const APK_WEEKLY_MENU_BASE = [
               <div style="border:1.5px solid #000;background:#d9ead3;padding:5px;text-align:center;margin-bottom:6px;font-weight:800;font-size:12px;">
                 ABSTRACT OF ALL VOUCHERS &amp; NON-FOOD VOUCHERS — ${escapeHtml(formatMonthUpper(state.month))}
               </div>
-              <table class="official-print-table tabular-nums" style="margin-bottom:8px;font-size:9px;">
+              <table class="official-print-table tabular-nums" style="margin-bottom:8px;font-size:9px;table-layout:fixed;">
+                <colgroup><col style="width:34%;" /><col style="width:16%;" /><col style="width:34%;" /><col style="width:16%;" /></colgroup>
                 <thead>
                   <tr style="background:#f1f5f9;">
                     <th class="text-left">Voucher Head</th><th class="text-right">Amount (₹)</th>
@@ -2904,7 +2937,13 @@ const APK_WEEKLY_MENU_BASE = [
                 <span>Assured Budget / Head: ₹${fmt2(b.totalActualHead)}</span>
                 <span>Total Hostel Budget: ₹${fmt2(b.totalHostelBudget)}</span>
               </div>
-              <table class="official-print-table tabular-nums">
+              <table class="official-print-table tabular-nums" style="table-layout:fixed;">
+                <colgroup>
+                  <col style="width:2.5%;" /><col style="width:5.5%;" /><col style="width:13.0%;" /><col style="width:5.5%;" />
+                  <col style="width:3.5%;" /><col style="width:5.5%;" /><col style="width:4.0%;" /><col style="width:6.0%;" />
+                  <col style="width:6.0%;" /><col style="width:6.5%;" /><col style="width:6.0%;" /><col style="width:5.5%;" />
+                  <col style="width:6.0%;" /><col style="width:6.5%;" /><col style="width:9.0%;" /><col style="width:9.0%;" />
+                </colgroup>
                 <thead>
                   <tr style="background:#e2e8f0;font-weight:700;">
                     <th>Sl.</th><th>Type</th><th class="text-left">ARTICLES</th>
@@ -2992,13 +3031,19 @@ const APK_WEEKLY_MENU_BASE = [
                 <div style="text-align:center;font-size:8.5px;font-weight:700;margin:2px 0 3px;">
                   Days ${days[0]}–${days[days.length - 1]} &nbsp;|&nbsp; Items ${itemStart}–${itemEnd} of ${itemsToPrint.length} &nbsp;|&nbsp; ବଳକା (Open) &bull; ଜମା (Recv) &bull; ମୋଟ (Total) &bull; ମୋଟ ଖର୍ଚ୍ଚ (Used) &nbsp;|&nbsp; Page ${pageCounter} of ${totalPages}
                 </div>
-                <table class="official-print-table tabular-nums">
+                <table class="official-print-table tabular-nums" style="table-layout:fixed;">
+                  <colgroup>
+                    <col style="width:4.5%;" /><col style="width:5.0%;" />
+                    ${cfg.includeMenuColumn ? '<col style="width:12.0%;" />' : ''}
+                    <col style="width:7.5%;" />
+                    ${band.map(() => `<col style="width:${((cfg.includeMenuColumn ? 71.0 : 83.0) / Math.max(1, band.length)).toFixed(4)}%;" />`).join('')}
+                  </colgroup>
                   <thead>
                     <tr style="background:#e2e8f0;font-weight:700;">
-                      <th style="width:38px;">Date</th>
-                      <th style="width:40px;">Day</th>
-                      ${cfg.includeMenuColumn ? '<th class="text-left" style="width:105px;">Menu</th>' : ''}
-                      <th class="text-left" style="width:62px;">Row (ବିବରଣୀ)</th>
+                      <th>Date</th>
+                      <th>Day</th>
+                      ${cfg.includeMenuColumn ? '<th class="text-left">Menu</th>' : ''}
+                      <th class="text-left">Row (ବିବରଣୀ)</th>
                       ${band.map(it => `<th class="text-center odia">${escapeHtml(it.name)}<div style="font-size:7px;font-weight:600;">(${escapeHtml(it.unit)})</div></th>`).join('')}
                     </tr>
                   </thead>
@@ -3665,7 +3710,7 @@ const APK_WEEKLY_MENU_BASE = [
 
         const colBtn = document.getElementById('btnToggleBudgetAllCols');
         if (colBtn) {
-          colBtn.textContent = allowBudgetRateQtyEdit ? 'Edit Rate/Qty Cols: On' : 'Edit Rate/Qty Cols: Off';
+          colBtn.textContent = allowBudgetRateQtyEdit ? 'Edit Rate/Qty/Days: On' : 'Edit Rate/Qty/Days: Off';
           colBtn.className = allowBudgetRateQtyEdit
             ? 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold'
             : 'px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs font-bold';
@@ -3682,9 +3727,9 @@ const APK_WEEKLY_MENU_BASE = [
               <td class="text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(a.type)}</span></td>
               <td class="font-semibold text-slate-900 odia">${escapeHtml(a.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(a.unit||'kg')})</span></td>
               <td class="text-right text-slate-600">${fmt3(a.pQty)}</td>
-              <td><input type="number" min="0" step="1" value="${a.times}" data-ba-id="${a.id}" data-ba-f="times" class="input-cell" /></td>
+              <td><input type="number" min="0" step="1" value="${a.times}" data-ba-id="${a.id}" data-ba-f="times" class="${rqCls}" ${rqAttr} /></td>
               <td class="text-right text-slate-600" data-ba-pday>${fmt3(pDay)}</td>
-              <td><input type="number" min="0" step="0.5" value="${a.days}" data-ba-id="${a.id}" data-ba-f="days" class="input-cell" /></td>
+              <td><input type="number" min="0" step="0.5" value="${a.days}" data-ba-id="${a.id}" data-ba-f="days" class="${rqCls}" ${rqAttr} /></td>
               <td><input type="number" step="0.5" value="${a.price}" data-ba-id="${a.id}" data-ba-f="price" class="${rqCls}" ${rqAttr} /></td>
               <td><input type="number" step="0.0001" value="${a.aQty}" data-ba-id="${a.id}" data-ba-f="aQty" class="${rqCls}" ${rqAttr} /></td>
               <td class="text-right font-bold text-teal-800" data-ba-exp>₹${fmt2(a.actualExpnd)}</td>
@@ -3836,7 +3881,7 @@ const APK_WEEKLY_MENU_BASE = [
         const ledger = computeFullStockLedger(calc);
         const q = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
         const filtered = ledger.mergedItems.filter(a => !q || a.name.toLowerCase().includes(q));
-        document.getElementById('stockMetaNote').textContent = `Showing ${filtered.length} merged stock items (7 double food pairs combined)`;
+        document.getElementById('stockMetaNote').textContent = `${filtered.length} items`;
 
         const mCol = manageStock ? '' : 'hidden';
 
