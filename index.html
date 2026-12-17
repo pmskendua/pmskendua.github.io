@@ -2473,7 +2473,7 @@ const APK_WEEKLY_MENU_BASE = [
         if (!chunks.length) chunks.push([]);
         const totalPages = chunks.length;
 
-        const vth = (lines, w, h, rowspan) => `<th ${rowspan ? 'rowspan="2"' : ''} style="width:${w}px;padding:2px 1px !important;vertical-align:middle;text-align:center;background:#ffffff !important;">${svgVHeader(lines, Math.max(18, w - 2), h, 8.8)}</th>`;
+        const vth = (lines, svgW, h, rowspan) => `<th ${rowspan ? 'rowspan="2"' : ''} style="padding:2px 1px !important;vertical-align:middle;text-align:center;background:#ffffff !important;">${svgVHeader(lines, svgW, h, 8.8)}</th>`;
 
         return chunks.map((chunk, idx) => {
           const isLast = idx === totalPages - 1;
@@ -2541,28 +2541,34 @@ const APK_WEEKLY_MENU_BASE = [
                   <div>${escapeHtml(formulaLine)}</div>
                   <div>${escapeHtml(state.school.resolution)}</div>
                 </div>
-                <table class="official-print-table tabular-nums" style="border:1.5px solid #000;">
+                <table class="official-print-table tabular-nums" style="border:1.5px solid #000;table-layout:fixed;">
+                  <colgroup>
+                    <col style="width:3.0%;" /><col style="width:16.5%;" /><col style="width:3.5%;" /><col style="width:3.5%;" />
+                    <col style="width:4.5%;" /><col style="width:5.5%;" /><col style="width:5.0%;" /><col style="width:5.0%;" />
+                    <col style="width:7.0%;" /><col style="width:6.5%;" /><col style="width:6.0%;" /><col style="width:6.0%;" />
+                    <col style="width:6.0%;" /><col style="width:6.5%;" /><col style="width:8.5%;" /><col style="width:7.0%;" />
+                  </colgroup>
                   <thead>
                     <tr>
-                      <th rowspan="2" style="width:26px;font-weight:800;background:#fff !important;">Sl.<br/>No.</th>
-                      <th rowspan="2" style="min-width:138px;font-weight:800;font-size:10px !important;background:#fff !important;">Name of the<br/>Boarders</th>
-                      ${vth(['Class'], 24, 78, true)}
-                      ${vth(['Caste'], 24, 78, true)}
-                      ${vth(['No. of days', 'Present'], 34, 78, true)}
-                      ${vth(['No. of Meals', 'Consumed'], 40, 78, true)}
-                      ${vth(['Rate Per Meal'], 36, 78, true)}
-                      ${vth(['Rate Per Tiffin', 'Per Day'], 36, 78, true)}
+                      <th rowspan="2" style="font-weight:800;background:#fff !important;">Sl.<br/>No.</th>
+                      <th rowspan="2" style="font-weight:800;font-size:10px !important;background:#fff !important;">Name of the<br/>Boarders</th>
+                      ${vth(['Class'], 22, 78, true)}
+                      ${vth(['Caste'], 22, 78, true)}
+                      ${vth(['No. of days', 'Present'], 30, 78, true)}
+                      ${vth(['No. of Meals', 'Consumed'], 32, 78, true)}
+                      ${vth(['Rate Per Meal'], 26, 78, true)}
+                      ${vth(['Rate Per Tiffin', 'Per Day'], 30, 78, true)}
                       <th colspan="6" style="font-weight:800;font-size:10px !important;padding:3px 2px !important;background:#fff !important;">VARIOUS EXPENDITURE FOR THE MONTH</th>
-                      <th rowspan="2" style="width:66px;font-weight:800;font-size:8px !important;line-height:1.2;background:#fff !important;">TOTAL<br/>EXPENDITURE<br/>INCURRED<br/>DURING THE<br/>MONTH</th>
-                      <th rowspan="2" style="width:54px;font-weight:800;font-size:8.5px !important;line-height:1.2;background:#fff !important;">Unspent<br/>Amount</th>
+                      <th rowspan="2" style="font-weight:800;font-size:8px !important;line-height:1.2;background:#fff !important;">TOTAL<br/>EXPENDITURE<br/>INCURRED<br/>DURING THE<br/>MONTH</th>
+                      <th rowspan="2" style="font-weight:800;font-size:8.5px !important;line-height:1.2;background:#fff !important;">Unspent<br/>Amount</th>
                     </tr>
                     <tr>
-                      ${vth(['MEAL PRICE'], 54, 62, false)}
-                      ${vth(['TIFFIN PRICE'], 48, 62, false)}
-                      ${vth(['DTH & MISC.'], 44, 62, false)}
-                      ${vth(['SANITATION'], 44, 62, false)}
-                      ${vth(['KITCHEN', 'MANAGEMENT'], 44, 62, false)}
-                      ${vth(['TOILETRIES', `ETC.(${genderCap})`], 48, 62, false)}
+                      ${vth(['MEAL PRICE'], 24, 62, false)}
+                      ${vth(['TIFFIN PRICE'], 24, 62, false)}
+                      ${vth(['DTH & MISC.'], 24, 62, false)}
+                      ${vth(['SANITATION'], 24, 62, false)}
+                      ${vth(['KITCHEN', 'MANAGEMENT'], 30, 62, false)}
+                      ${vth(['TOILETRIES', `ETC.(${genderCap})`], 30, 62, false)}
                     </tr>
                     <tr style="font-size:8.5px;font-weight:700;text-align:center;background:#fff;">
                       ${Array.from({length:16}, (_,n)=>`<td style="padding:1.5px 2px !important;">${n+1}</td>`).join('')}
