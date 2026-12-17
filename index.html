@@ -2479,19 +2479,128 @@ const APK_WEEKLY_MENU_BASE = [
       // ---------- OFFICIAL GOVERNMENT PRINT / PDF ENGINE (FIXES #7, #12, #13, #14, #17, #20) ----------
       function svgVHeader(lines, w, minH, fontSize) {
         const fs = fontSize || 9.5;
-        const arr = Array.isArray(lines) ? lines : [lines];
-        const maxChars = Math.max(...arr.map(t => String(t || '').length), 1);
-        const h = Math.max(minH || 64, Math.ceil(maxChars * fs * 0.68) + 14);
-        const lineGap = fs + 2.2;
+        const arr = (Array.isArray(lines) ? lines : [lines]).map(t => String(t || ''));
+        const DPR = 3;
+        const fontStr = `700 ${fs}px Inter, Arial, sans-serif`;
+        const measureCanvas = document.createElement('canvas');
+        const mCtx = measureCanvas.getContext('2d');
+        mCtx.font = fontStr;
+        const maxTextW = Math.max(...arr.map(t => mCtx.measureText(t).width), 10);
+        const h = Math.max(minH || 64, Math.ceil(maxTextW) + 12);
+        const lineGap = fs + 2.6;
         const finalW = Math.max(w || 22, Math.ceil(arr.length * lineGap) + 6);
-        const cx = finalW / 2;
-        const cy = h / 2;
-        const startOffset = -((arr.length - 1) * lineGap) / 2;
-        const tspans = arr.map((txt, i) => {
-          const dy = startOffset + i * lineGap;
-          return `<text x="${cx}" y="${cy + dy}" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="${fs}" font-weight="700" fill="#000000" transform="rotate(-90 ${cx} ${cy})">${escapeHtml(txt)}</text>`;
-        }).join('');
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${finalW}" height="${h}" viewBox="0 0 ${finalW} ${h}" style="display:block;margin:0 auto;">${tspans}</svg>`;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = finalW * DPR;
+        canvas.height = h * DPR;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(DPR, DPR);
+        ctx.fillStyle = '#000000';
+        ctx.font = fontStr;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.translate(finalW / 2, h / 2);
+        ctx.rotate(-Math.PI / 2);
+        const startY = -((arr.length - 1) * lineGap) / 2;
+        arr.forEach((txt, i) => {
+          ctx.fillText(txt, 0, startY + i * lineGap);
+        });
+
+        const dataUrl = canvas.toDataURL('image/png');
+        return `<img src="${dataUrl}" width="${finalW}" height="${h}" alt="${escapeHtml(arr.join(' '))}" style="display:block;margin:0 auto;width:${finalW}px;height:${h}px;max-width:none;" />`;
+      }
+
+      // Pre-render Odia text cells to crisp 3x HiDPI PNG <img> using browser native HarfBuzz shaping
+      // so html2canvas never drops or corrupts Odia conjuncts/matras.
+      function rasterizeOdiaForHtml2Canvas(pageEl) {
+        const DPR = 3;
+        const ODIA_RE = /[\u0B00-\u0B7F]/;
+        const els = Array.from(pageEl.querySelectorAll('.odia'));
+        els.forEach(el => {
+          // Only rasterize leaf elements or handle child text nodes cleanly
+          if (el.querySelector('.odia')) return;
+          const rawText = (el.textContent || '').trim();
+          if (!rawText || !ODIA_RE.test(rawText)) return;
+
+          const cs = window.getComputedStyle(el);
+          const fontSize = parseFloat(cs.fontSize) || 9;
+          const fontWeight = cs.fontWeight || '600';
+          const color = cs.color || '#000000';
+          const textAlign = cs.textAlign || 'left';
+          const fontFamily = "'Noto Sans Oriya', 'Kalinga', 'Inter', sans-serif";
+          const fontStr = `${fontWeight} ${fontSize}px ${fontFamily}`;
+
+          // Replace direct Odia-containing text nodes inside this element
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+          const textNodes = [];
+          let node;
+          while ((node = walker.nextNode())) {
+            if (ODIA_RE.test(node.nodeValue || '')) textNodes.push(node);
+          }
+          if (!textNodes.length) return;
+
+          // For simple single-text-node cells, wrap nicely to cell width
+          const availW = Math.max(24, (el.clientWidth || 120) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+          const mCanvas = document.createElement('canvas');
+          const mCtx = mCanvas.getContext('2d');
+          mCtx.font = fontStr;
+
+          textNodes.forEach(tn => {
+            const full = tn.nodeValue;
+            const txt = full.trim();
+            if (!txt) return;
+
+            // Word-wrap only if wider than available cell width
+            const words = txt.split(/\s+/);
+            const lines = [];
+            let cur = '';
+            for (const wd of words) {
+              const test = cur ? cur + ' ' + wd : wd;
+              if (mCtx.measureText(test).width > availW && cur) {
+                lines.push(cur);
+                cur = wd;
+              } else {
+                cur = test;
+              }
+            }
+            if (cur) lines.push(cur);
+
+            const lineH = Math.ceil(fontSize * 1.45);
+            const padX = 2;
+            const padY = 2;
+            const maxW = Math.max(...lines.map(l => mCtx.measureText(l).width), 8);
+            const drawW = Math.ceil(maxW) + padX * 2;
+            const drawH = lines.length * lineH + padY * 2;
+
+            const c = document.createElement('canvas');
+            c.width = drawW * DPR;
+            c.height = drawH * DPR;
+            const ctx = c.getContext('2d');
+            ctx.scale(DPR, DPR);
+            ctx.font = fontStr;
+            ctx.fillStyle = color;
+            ctx.textBaseline = 'middle';
+            if (textAlign === 'center') {
+              ctx.textAlign = 'center';
+              lines.forEach((l, i) => ctx.fillText(l, drawW / 2, padY + i * lineH + lineH / 2));
+            } else if (textAlign === 'right') {
+              ctx.textAlign = 'right';
+              lines.forEach((l, i) => ctx.fillText(l, drawW - padX, padY + i * lineH + lineH / 2));
+            } else {
+              ctx.textAlign = 'left';
+              lines.forEach((l, i) => ctx.fillText(l, padX, padY + i * lineH + lineH / 2));
+            }
+
+            const img = document.createElement('img');
+            img.src = c.toDataURL('image/png');
+            img.width = drawW;
+            img.height = drawH;
+            img.alt = txt;
+            img.style.cssText = `display:inline-block;vertical-align:middle;width:${drawW}px;height:${drawH}px;max-width:100%;`;
+            if (tn.parentNode) tn.parentNode.replaceChild(img, tn);
+          });
+        });
       }
 
       function buildPmsPagesHtml(calc, rowsPerPage) {
@@ -3175,6 +3284,7 @@ const APK_WEEKLY_MENU_BASE = [
             banner.textContent = `Rendering page ${i + 1} of ${pageEls.length}...`;
             const el = pageEls[i];
             el.style.width = captureW + 'px';
+            rasterizeOdiaForHtml2Canvas(el);
             const h2cOpts = {
               scale: 2.5,
               useCORS: true,
