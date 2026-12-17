@@ -15,7 +15,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="pms-sync.js?v=10"></script>
+  <script src="pms-sync.js?v=11"></script>
   <style>
     :root {
       --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -110,24 +110,43 @@
       line-height: 1.1;
     }
     .v6-pdf-page {
-      width: 283mm !important;
-      max-width: 283mm !important;
+      width: 280mm !important;
+      max-width: 280mm !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
       box-sizing: border-box !important;
       overflow: hidden !important;
       background: #ffffff !important;
-      padding: 2mm !important;
+      padding: 1.5mm 2mm !important;
+    }
+    .v7-pms-page {
+      min-height: 188mm !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+    }
+    .v7-pms-page .official-print-table th,
+    .v7-pms-page .official-print-table td {
+      padding: 2.8px 3px !important;
+      font-size: 9px !important;
+    }
+    .v7-budget-page .official-print-table th,
+    .v7-budget-page .official-print-table td {
+      padding: 1px 2px !important;
+      font-size: 7.4px !important;
+      line-height: 1.15 !important;
     }
     .official-print-table {
       width: 100% !important;
       max-width: 100% !important;
       border-collapse: collapse;
-      font-size: 8.5px;
+      font-size: 8.2px;
       color: #000;
     }
     .official-print-table th,
     .official-print-table td {
       border: 1px solid #000 !important;
-      padding: 1.5px 2.5px !important;
+      padding: 1.5px 2px !important;
       word-break: break-word;
     }
     #official-print-portal { display: none; }
@@ -484,14 +503,18 @@
 
         <!-- Grocery & Vegetable Voucher-1 (56 Odia Items) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-          <div class="space-y-1">
+          <div class="space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-slate-900">Grocery &amp; Vegetable Voucher-1 (56 Odia Items)</h3>
-              <span id="groceryDiffBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Matched</span>
+              <h3 class="text-sm font-extrabold text-slate-900">Grocery &amp; Vegetable Voucher-1 (56 Odia Items)</h3>
             </div>
-            <p class="text-xs text-slate-600">
-              Target Net Balance: <strong id="groceryTargetAmt">₹0</strong> &bull; Actual: <strong id="groceryActualAmt">₹0</strong>
-            </p>
+            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm tabular-nums">
+              <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-extrabold">
+                Target Net Balance: <span id="groceryTargetAmt">₹0</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-xl bg-teal-50 border border-teal-200 text-teal-950 font-extrabold">
+                Actual: <span id="groceryActualAmt">₹0</span>
+              </span>
+            </div>
           </div>
           <div class="no-print flex flex-wrap items-center gap-2">
             <input id="grocerySearch" type="text" placeholder="Filter Odia item..." class="flex-1 min-w-[150px] px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
@@ -513,7 +536,13 @@
                 </tr>
               </thead>
               <tbody id="groceryBody"></tbody>
+              <tfoot id="groceryFoot"></tfoot>
             </table>
+          </div>
+          <!-- Matched status right after Grocery Voucher-1 -->
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+            <span class="font-bold text-slate-600">Voucher-1 Reconciliation Status:</span>
+            <span id="groceryDiffBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">Matched</span>
           </div>
         </div>
 
@@ -527,10 +556,11 @@
             <strong id="vbarGvActual">₹0</strong> / <span id="vbarGvTarget">₹0</span>
             <span id="vbarGvDiff" class="ml-1 font-bold text-amber-300"></span>
           </div>
-          <div>
+          <div class="flex flex-wrap items-center gap-2">
             <span class="text-teal-300 font-bold">All Vouchers Total:</span>
             <strong id="vbarAllTotal" class="text-emerald-300 text-sm">₹0</strong>
-            <span class="text-slate-400 text-[11px]">/ PMS <span id="vbarPmsTotal">₹0</span></span>
+            <span class="text-slate-200 font-bold">/ PMS <span id="vbarPmsTotal" class="text-amber-300">₹0</span></span>
+            <span id="vbarAllMatchBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500 text-slate-950">Matched</span>
           </div>
         </div>
       </section>
@@ -555,6 +585,7 @@
 
         <div class="no-print flex flex-wrap items-center gap-2">
           <button id="btnAddBudgetArticle" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add Article</button>
+          <button id="btnToggleBudgetAllCols" type="button" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs font-bold">Edit Rate/Qty Cols: Off</button>
           <button id="btnManageBudget" type="button" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold">Manage List</button>
           <button id="btnClearBudget" type="button" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">Clear Data</button>
           <button id="btnOpenBudgetPrint" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Print / PDF</button>
@@ -617,6 +648,32 @@
               <tbody id="fixedBudgetBody"></tbody>
               <tfoot id="fixedBudgetFoot"></tfoot>
             </table>
+          </div>
+        </div>
+
+        <!-- Base Monthly Expenditure Summary (Per Student + All N Students) -->
+        <div id="budgetBaseSummary" class="rounded-2xl bg-slate-900 text-white p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums shadow">
+          <div class="rounded-xl bg-white/10 px-3.5 py-2.5">
+            <div class="text-[11px] font-bold text-emerald-300 uppercase">Monthly Expenditure per Student</div>
+            <div id="budgetBasePerStudent" class="text-lg font-extrabold text-white mt-0.5">₹0.00</div>
+          </div>
+          <div class="rounded-xl bg-white/10 px-3.5 py-2.5">
+            <div id="budgetBaseAllLbl" class="text-[11px] font-bold text-amber-300 uppercase">Monthly Expenditure for All (32 Students)</div>
+            <div id="budgetBaseAllAmt" class="text-lg font-extrabold text-amber-300 mt-0.5">₹0.00</div>
+          </div>
+        </div>
+
+        <!-- Always-Visible Sticky Total Bar While Scrolling Budget -->
+        <div id="budgetStickyBar" class="no-print sticky bottom-16 z-20 rounded-2xl bg-[#0d5c4d] text-white px-4 py-2.5 shadow-xl border border-emerald-300/40 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          <div>
+            <span class="text-emerald-200 font-bold">Food Total / Head:</span>
+            <strong id="bbarFoodHead">₹0.00</strong>
+            <span class="ml-2 text-emerald-200 font-bold">Per Student:</span>
+            <strong id="bbarPerStudent">₹0.00</strong>
+          </div>
+          <div>
+            <span id="bbarAllLbl" class="text-amber-200 font-bold">All (32 Std):</span>
+            <strong id="bbarAllAmt" class="text-amber-300 text-sm">₹0.00</strong>
           </div>
         </div>
       </section>
@@ -685,8 +742,14 @@
             </button>
           </div>
 
-          <!-- Row 6: Search + Item Count -->
-          <input id="stockSearch" type="text" placeholder="Search Odia article..." class="no-print w-full px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+          <!-- Row 6: No. of Boarders + Search + Item Count -->
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 bg-white border border-rose-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-rose-950 shrink-0">
+              <span>No. of Boarders:</span>
+              <input id="stockBoardersInput" type="number" min="1" max="500" class="w-14 border border-slate-300 rounded px-1.5 py-0.5 text-center font-extrabold" />
+            </label>
+            <input id="stockSearch" type="text" placeholder="Search Odia article..." class="flex-1 min-w-[150px] px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+          </div>
           <div id="stockMetaNote" class="text-xs text-slate-600 font-bold">Showing 54 merged stock items (7 double food pairs combined)</div>
         </div>
 
@@ -1028,8 +1091,8 @@
 
   <script>
     (function () {
-      const STORAGE_PREFIX = 'pms_kendua_unified_v6_';
-      const BASELINE_PREFIX = 'pms_kendua_baseline_v6_';
+      const STORAGE_PREFIX = 'pms_kendua_unified_v7_';
+      const BASELINE_PREFIX = 'pms_kendua_baseline_v7_';
 
       // Embedded 1:1 APK Food, Wood & Weekly Menu definitions
       const APK_FOOD_BASE = [
@@ -1409,6 +1472,65 @@ const APK_WEEKLY_MENU_BASE = [
 
       
       
+      
+      // ===== v7 ENHANCEMENTS =====
+      let customStockBoarders = null;
+      let allowBudgetRateQtyEdit = false;
+      let lastBudgetMonth = state.month;
+
+      function getStockBoarders(calc) {
+        return customStockBoarders !== null ? Math.max(1, customStockBoarders) : (calc.totals.active || state.boarders.length || 1);
+      }
+
+      // Update Budget days when switching months
+      function syncBudgetDaysForMonth(mStr) {
+        const w = getMonthWeekdays(mStr);
+        state.budgetArticles.forEach(a => {
+          const base = APK_FOOD_BY_ID[a.id];
+          if (base && typeof base.daysFn === 'function') {
+            a.days = Math.round(base.daysFn(w) * 100) / 100;
+          } else {
+            a.days = w.total;
+          }
+        });
+      }
+
+      // Vertical tab / Enter / Arrow navigation across inputs in same column (including numeric keypad ->| Tab)
+      document.addEventListener('keydown', (e) => {
+        const isNextKey = e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.key === 'Tab' && !e.shiftKey);
+        if (!isNextKey) return;
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'date' || inp.type === 'month') return;
+        const tr = inp.closest('tr');
+        const tbody = tr && tr.closest('tbody');
+        if (!tbody) return;
+        const colKey = inp.dataset.pmsDays ? 'pmsDays'
+          : inp.dataset.gvF ? 'gv:' + inp.dataset.gvF
+          : inp.dataset.baF ? 'ba:' + inp.dataset.baF
+          : inp.dataset.fbF ? 'fb:' + inp.dataset.fbF
+          : inp.dataset.stF ? 'st:' + inp.dataset.stF
+          : null;
+        if (!colKey) return;
+        const allInputs = Array.from(tbody.querySelectorAll('input')).filter(x => {
+          const k = x.dataset.pmsDays ? 'pmsDays'
+            : x.dataset.gvF ? 'gv:' + x.dataset.gvF
+            : x.dataset.baF ? 'ba:' + x.dataset.baF
+            : x.dataset.fbF ? 'fb:' + x.dataset.fbF
+            : x.dataset.stF ? 'st:' + x.dataset.stF
+            : null;
+          return k === colKey && !x.disabled && !x.readOnly;
+        });
+        const idx = allInputs.indexOf(inp);
+        const nextIdx = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
+        if (nextIdx >= 0 && nextIdx < allInputs.length) {
+          e.preventDefault();
+          const target = allInputs[nextIdx];
+          target.focus();
+          if (typeof target.select === 'function') target.select();
+          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      }, true);
+
       // ===== v6 ENHANCEMENTS =====
       let customBudgetStrength = null; // null = follow active boarders
 
@@ -2224,10 +2346,21 @@ const APK_WEEKLY_MENU_BASE = [
             const opening = hasOpeningOv ? Number(raw.opening) : (d === 1 ? 0 : runningClosing);
             const received = Number(raw.received) || 0;
             const available = Math.round((opening + received) * 1000) / 1000;
-            const dayPresentCount = state.boarders.filter(b => isPresentOnDate(ds, b.id)).length;
-            const dayFactor = dayPresentCount > 0 ? (dayPresentCount / Math.max(1, calc.budget.boarders)) : 1;
+            const stBoarders = getStockBoarders(calc);
+            const baseBoarders = Math.max(1, calc.budget.boarders);
+            const BOARDER_DRIVEN_IDS = new Set([1, 41, 53, 54, 55, 56, 57]);
             let expected = 0;
-            mItem.mergedIds.forEach(id => { expected += expectedQtyForItemOnDate(state.month, d, id, calc.budget.foodMap) * dayFactor; });
+            mItem.mergedIds.forEach(id => {
+              const rawItemExp = expectedQtyForItemOnDate(state.month, d, id, calc.budget.foodMap);
+              if (BOARDER_DRIVEN_IDS.has(id)) {
+                const fItem = calc.budget.foodMap[id];
+                const rnd = fItem && fItem.rnd !== undefined ? fItem.rnd : 1;
+                const scaleRatio = stBoarders / baseBoarders;
+                expected += roundDown(rawItemExp * scaleRatio, rnd);
+              } else {
+                expected += rawItemExp;
+              }
+            });
             expected = Math.round(expected * 1000) / 1000;
             const hasActualOv = (raw.actual !== undefined && raw.actual !== null && raw.actual !== '') || (raw.consumed !== undefined && raw.consumed !== null && raw.consumed !== '');
             const actual = hasActualOv ? Number(raw.actual !== undefined ? raw.actual : raw.consumed) : expected;
@@ -2354,8 +2487,8 @@ const APK_WEEKLY_MENU_BASE = [
             </div>` : '';
 
           return `
-            <div class="v6-pdf-page ${!isLast ? 'print-page-break' : ''}">
-              <div style="border:1.5px solid #000;margin-bottom:4px;">
+            <div class="v6-pdf-page v7-pms-page ${!isLast ? 'print-page-break' : ''}">
+              <div><div style="border:1.5px solid #000;margin-bottom:4px;">
                 <div style="text-align:center;font-weight:800;font-size:12px;padding:4px;border-bottom:1px solid #000;">
                   P.M.S. CALCULATION SHEET FOR ${genderUpper} BOARDERS OF ${escapeHtml(state.school.name.toUpperCase())}
                 </div>
@@ -2641,8 +2774,8 @@ const APK_WEEKLY_MENU_BASE = [
             </tr>` : '';
 
           return `
-            <div class="v6-pdf-page ${!isLast ? 'print-page-break' : ''}">
-              <div style="border:2px solid #000;background:#d9ead3;text-align:center;padding:3px 6px;font-weight:800;font-size:12px;">
+            <div class="v6-pdf-page v7-budget-page ${!isLast ? 'print-page-break' : ''}">
+              <div style="border:2px solid #000;background:#d9ead3;text-align:center;padding:2px 6px;font-weight:800;font-size:11px;">
                 Per Head Dietary/Misc. Expenses for S.T./S.C. ${genderTitle} Boarder Students for the Month of ${escapeHtml(mHeading)}
               </div>
               <div style="text-align:center;font-weight:700;font-size:10.5px;margin:2px 0;">
@@ -2673,6 +2806,8 @@ const APK_WEEKLY_MENU_BASE = [
 
       // Fix #17: Official 4-Row Daily Stock Register Print (1:1 APK Parity)
       function buildStockPagesHtml(calc, cfg) {
+        const stBInp = document.getElementById('stockBoardersInput');
+        if (stBInp && document.activeElement !== stBInp) stBInp.value = getStockBoarders(calc);
         const ledger = computeFullStockLedger(calc);
         const startDay = Math.max(1, Math.min(ledger.dim, parseInt(cfg.startDay, 10) || 1));
         const endDay = Math.max(startDay, Math.min(ledger.dim, parseInt(cfg.endDay, 10) || ledger.dim));
@@ -2722,7 +2857,7 @@ const APK_WEEKLY_MENU_BASE = [
               return rowDefs.map((rd, rIdx) => `
                 <tr style="background:${rd.bg};${rd.bold ? 'font-weight:700;' : ''}">
                   <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};color:${nv.isNonVeg ? '#9f1239' : '#0f172a'};">${rIdx === 0 ? `${pad2(d)}-${pad2(mo)}` : ''}</td>
-                  <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};">${rIdx === 0 ? `${DAY_SHORT[dow]} ${nv.icon}` : ''}</td>
+                  <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};">${rIdx === 0 ? `${DAY_SHORT[dow]} ${nv.icon}<div style="font-size:7px;">(${getStockBoarders(calc)})</div>` : ''}</td>
                   ${cfg.includeMenuColumn ? `<td class="odia" style="background:#fff;font-size:7.5px;max-width:110px;">${rIdx === 0 ? escapeHtml(menuBrief) : ''}</td>` : ''}
                   <td class="text-left odia font-bold" style="white-space:nowrap;">${rd.label}</td>
                   ${band.map(it => {
@@ -3024,12 +3159,28 @@ const APK_WEEKLY_MENU_BASE = [
         const allTot = Math.round(calc.groceryActual) + calc.riceAmt + calc.chickenAmt + calc.kathaAmt + custTot +
           sumGrp(state.nonFoodVouchers.dthMisc) + (state.hostelType === 'boys' ? 0 : sumGrp(state.nonFoodVouchers.toiletries)) +
           sumGrp(state.nonFoodVouchers.sanitation) + sumGrp(state.nonFoodVouchers.kitchen);
+        if (document.getElementById('groceryFoot')) {
+          document.getElementById('groceryFoot').innerHTML = `
+            <tr class="bg-slate-100 font-extrabold">
+              <td colspan="4" class="text-right">VOUCHER-1 TOTAL (₹)</td>
+              <td class="text-right text-emerald-900">₹${fmtINR(calc.groceryActual)}</td>
+              <td class="no-print voucher-manage-col ${manageVouchers ? '' : 'hidden'}"></td>
+            </tr>`;
+        }
         if (document.getElementById('vbarGvActual')) {
           document.getElementById('vbarGvActual').textContent = '₹' + fmtINR(calc.groceryActual);
           document.getElementById('vbarGvTarget').textContent = '₹' + fmtINR(calc.groceryTarget);
           document.getElementById('vbarGvDiff').textContent = Math.abs(diff) < 0.5 ? '(Matched)' : `(${diff > 0 ? '+' : '-'}₹${fmtINR(Math.abs(diff))})`;
           document.getElementById('vbarAllTotal').textContent = '₹' + fmtINR(allTot);
           document.getElementById('vbarPmsTotal').textContent = '₹' + fmtINR(calc.totals.totalExp);
+          const allDiff = Math.round(allTot - calc.totals.totalExp);
+          const mb = document.getElementById('vbarAllMatchBadge');
+          if (mb) {
+            mb.textContent = allDiff === 0 ? 'Matched' : (allDiff > 0 ? `+₹${fmtINR(allDiff)}` : `-₹${fmtINR(Math.abs(allDiff))}`);
+            mb.className = allDiff === 0
+              ? 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500 text-slate-950'
+              : 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950';
+          }
         }
       }
 
@@ -3310,22 +3461,32 @@ const APK_WEEKLY_MENU_BASE = [
         const list = calc.budget.foodList.filter(a => (activeBudgetCat === 'ALL' || a.type === activeBudgetCat) && (!q || a.name.toLowerCase().includes(q)));
         const mCol = manageBudget ? '' : 'hidden';
 
+        const colBtn = document.getElementById('btnToggleBudgetAllCols');
+        if (colBtn) {
+          colBtn.textContent = allowBudgetRateQtyEdit ? 'Edit Rate/Qty Cols: On' : 'Edit Rate/Qty Cols: Off';
+          colBtn.className = allowBudgetRateQtyEdit
+            ? 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold'
+            : 'px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs font-bold';
+        }
+        const rqAttr = allowBudgetRateQtyEdit ? '' : 'readonly';
+        const rqCls = allowBudgetRateQtyEdit ? 'input-cell' : 'input-cell bg-slate-100 text-slate-700';
+
         document.getElementById('budgetBody').innerHTML = list.map((a, i) => {
           const pDay = a.pQty * a.times;
-          const actForTime = a.aQty * a.times * bStrength;
+          const actForTime = Math.round(a.aQty * a.times * bStrength * 1000) / 1000;
           return `
             <tr data-ba-row="${a.id}">
               <td class="text-center text-slate-500">${i + 1}</td>
               <td class="text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(a.type)}</span></td>
               <td class="font-semibold text-slate-900 odia">${escapeHtml(a.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(a.unit||'kg')})</span></td>
               <td class="text-right text-slate-600">${fmt3(a.pQty)}</td>
-              <td class="text-center text-slate-600">${a.times}</td>
-              <td class="text-right text-slate-600">${fmt3(pDay)}</td>
-              <td class="text-center text-slate-700">${a.days}</td>
-              <td><input type="number" step="0.5" value="${a.price}" data-ba-id="${a.id}" data-ba-f="price" class="input-cell" /></td>
-              <td><input type="number" step="0.0001" value="${a.aQty}" data-ba-id="${a.id}" data-ba-f="aQty" class="input-cell" /></td>
+              <td><input type="number" min="0" step="1" value="${a.times}" data-ba-id="${a.id}" data-ba-f="times" class="input-cell" /></td>
+              <td class="text-right text-slate-600" data-ba-pday>${fmt3(pDay)}</td>
+              <td><input type="number" min="0" step="0.5" value="${a.days}" data-ba-id="${a.id}" data-ba-f="days" class="input-cell" /></td>
+              <td><input type="number" step="0.5" value="${a.price}" data-ba-id="${a.id}" data-ba-f="price" class="${rqCls}" ${rqAttr} /></td>
+              <td><input type="number" step="0.0001" value="${a.aQty}" data-ba-id="${a.id}" data-ba-f="aQty" class="${rqCls}" ${rqAttr} /></td>
               <td class="text-right font-bold text-teal-800" data-ba-exp>₹${fmt2(a.actualExpnd)}</td>
-              <td class="text-right font-extrabold text-emerald-900 bg-emerald-50/40" data-ba-time>${fmt3(actForTime)} ${escapeHtml(a.unit||'kg')}</td>
+              <td><input type="number" step="0.001" value="${actForTime}" data-ba-id="${a.id}" data-ba-f="actTimeQty" class="input-cell bg-emerald-50/60 border-emerald-300 font-extrabold text-emerald-950" /></td>
               <td class="text-center whitespace-nowrap budget-manage-col ${mCol}">
                 <button type="button" data-ba-move="${a.id}|up" class="px-1 font-bold">↑</button>
                 <button type="button" data-ba-move="${a.id}|dn" class="px-1 font-bold">↓</button>
@@ -3367,6 +3528,20 @@ const APK_WEEKLY_MENU_BASE = [
             <td class="text-right text-emerald-950 bg-emerald-50">₹${fmt2(calc.budget.totalActualHead * bStrength)}</td>
             <td class="budget-manage-col ${mCol}"></td>
           </tr>`;
+
+        const perStd = calc.budget.totalActualHead;
+        const allStdTotal = perStd * bStrength;
+        if (document.getElementById('budgetBasePerStudent')) {
+          document.getElementById('budgetBasePerStudent').textContent = '₹' + fmt2(perStd);
+          document.getElementById('budgetBaseAllLbl').textContent = `Monthly Expenditure for All (${bStrength} Students)`;
+          document.getElementById('budgetBaseAllAmt').textContent = '₹' + fmt2(allStdTotal);
+        }
+        if (document.getElementById('bbarFoodHead')) {
+          document.getElementById('bbarFoodHead').textContent = '₹' + fmt2(totFoodHead);
+          document.getElementById('bbarPerStudent').textContent = '₹' + fmt2(perStd);
+          document.getElementById('bbarAllLbl').textContent = `All (${bStrength} Std):`;
+          document.getElementById('bbarAllAmt').textContent = '₹' + fmt2(allStdTotal);
+        }
       }
 
       // Fix #4 & #15: All 7 Days Together + Inline Non-Veg Schedule & Respective Icons
@@ -3392,21 +3567,28 @@ const APK_WEEKLY_MENU_BASE = [
 
         document.getElementById('menuAllDaysContainer').innerHTML = state.menu.map((dayObj, dIdx) => {
           const isToday = dayObj.key === todayKey;
+          const isEvenBand = dIdx % 2 === 1;
+          const cardWrapCls = isToday
+            ? 'border-2 border-teal-700 ring-2 ring-teal-300 bg-teal-50/20'
+            : (isEvenBand ? 'border border-amber-300/80 bg-amber-50/25' : 'border border-slate-200 bg-slate-50/60');
+          const dayHdrCls = isToday
+            ? 'bg-teal-700 text-white'
+            : (isEvenBand ? 'bg-amber-100/90 text-amber-950' : 'bg-teal-100/70 text-teal-950');
           return `
-          <div class="rounded-2xl border-2 ${isToday ? 'border-teal-600 ring-2 ring-teal-200 bg-teal-50/10' : 'border-slate-200'} overflow-hidden shadow-sm">
-            <div class="${isToday ? 'bg-teal-700 text-white' : 'bg-teal-50/80 text-teal-950'} border-b border-slate-200 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="rounded-2xl ${cardWrapCls} overflow-hidden shadow-sm">
+            <div class="${dayHdrCls} border-b border-slate-200/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold odia">
                 <span>${escapeHtml(dayObj.dayEn)} (${escapeHtml(dayObj.day)})</span>
                 ${isToday ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">TODAY</span>' : ''}
               </div>
               <div class="flex flex-wrap items-center gap-1.5">${inlineNonVegForKey(dayObj.key)}</div>
             </div>
-            <div class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               ${[
-                ['breakfast', 'Breakfast (ସକାଳ ଜଳଖିଆ) • 6:45 – 7:30 AM', 'bg-amber-50/80 border-amber-300', 'text-amber-900'],
-                ['lunch', 'Lunch (ଦିବା ଭୋଜନ) • 8:15 – 9:15 AM', 'bg-emerald-50/80 border-emerald-300', 'text-emerald-900'],
-                ['tiffin', 'Evening Tiffin (ଅପରାହ୍ନ ଜଳଖିଆ) • 4:15 – 5:00 PM', 'bg-sky-50/80 border-sky-300', 'text-sky-900'],
-                ['dinner', 'Dinner (ରାତ୍ରୀ ଭୋଜନ) • 8:30 – 9:00 PM', 'bg-indigo-50/80 border-indigo-300', 'text-indigo-900']
+                ['breakfast', 'Breakfast (ସକାଳ ଜଳଖିଆ) • 6:45 – 7:30 AM', 'border-l-4 border-amber-500 border-amber-200 bg-amber-50', 'text-amber-900'],
+                ['lunch', 'Lunch (ଦିବା ଭୋଜନ) • 8:15 – 9:15 AM', 'border-l-4 border-emerald-600 border-emerald-200 bg-emerald-50', 'text-emerald-900'],
+                ['tiffin', 'Evening Tiffin (ଅପରାହ୍ନ ଜଳଖିଆ) • 4:15 – 5:00 PM', 'border-l-4 border-sky-600 border-sky-200 bg-sky-50', 'text-sky-900'],
+                ['dinner', 'Dinner (ରାତ୍ରୀ ଭୋଜନ) • 8:30 – 9:00 PM', 'border-l-4 border-indigo-600 border-indigo-200 bg-indigo-50', 'text-indigo-900']
               ].map(([field, label, cls, hdrCls]) => `
                 <div class="rounded-xl border ${cls} p-2.5 space-y-1">
                   <div class="text-[11px] font-extrabold ${hdrCls}">${label}</div>
@@ -3423,6 +3605,7 @@ const APK_WEEKLY_MENU_BASE = [
       function renderStock(calc) {
         const dim = calc.dim;
         if (!state.stockDate || !state.stockDate.startsWith(state.month)) state.stockDate = `${state.month}-01`;
+        if (state.month !== lastBudgetMonth) { syncBudgetDaysForMonth(state.month); lastBudgetMonth = state.month; }
         const sInp = document.getElementById('stockDateInput');
         sInp.min = `${state.month}-01`;
         sInp.max = `${state.month}-${pad2(dim)}`;
@@ -3446,6 +3629,8 @@ const APK_WEEKLY_MENU_BASE = [
           ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-bold'
           : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 bg-white text-slate-800 text-xs font-bold';
 
+        const stBInp = document.getElementById('stockBoardersInput');
+        if (stBInp && document.activeElement !== stBInp) stBInp.value = getStockBoarders(calc);
         const ledger = computeFullStockLedger(calc);
         const q = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
         const filtered = ledger.mergedItems.filter(a => !q || a.name.toLowerCase().includes(q));
@@ -3812,6 +3997,7 @@ const APK_WEEKLY_MENU_BASE = [
         state.month = e.target.value;
         state.rollCallDate = state.month === getTodayMonth() ? getTodayStr() : `${state.month}-01`;
         state.stockDate = `${state.month}-01`;
+        if (state.month !== lastBudgetMonth) { syncBudgetDaysForMonth(state.month); lastBudgetMonth = state.month; }
         saveState(false); attachSync(); renderAll();
       });
 
@@ -4150,13 +4336,40 @@ const APK_WEEKLY_MENU_BASE = [
         const id = parseInt(e.target.dataset.baId, 10), f = e.target.dataset.baF;
         const a = state.budgetArticles.find(x => x.id === id);
         if (!a || !f) return;
-        a[f] = parseFloat(e.target.value) || 0;
+        const val = parseFloat(e.target.value) || 0;
+        if (f === 'actTimeQty') {
+          const calc0 = computeAll();
+          const bStrength = getBudgetStrength(calc0);
+          const denom = Math.max(0.0001, (Number(a.times) || 1) * bStrength);
+          a.aQty = Math.round((val / denom) * 10000) / 10000;
+        } else {
+          a[f] = val;
+        }
         saveState(true);
         const calc = computeAll();
         const row = calc.budget.foodMap[id];
         const tr = e.target.closest('tr');
-        if (row && tr) tr.querySelector('[data-ba-exp]').textContent = '₹' + fmt2(row.actualExpnd);
+        if (row && tr) {
+          if (tr.querySelector('[data-ba-pday]')) tr.querySelector('[data-ba-pday]').textContent = fmt3(row.pQty * row.times);
+          tr.querySelector('[data-ba-exp]').textContent = '₹' + fmt2(row.actualExpnd);
+        }
         updateBudgetSummaryInPlace(calc);
+        const bStrength = getBudgetStrength(calc);
+        const perStd = calc.budget.totalActualHead;
+        if (document.getElementById('budgetBasePerStudent')) {
+          document.getElementById('budgetBasePerStudent').textContent = '₹' + fmt2(perStd);
+          document.getElementById('budgetBaseAllLbl').textContent = `Monthly Expenditure for All (${bStrength} Students)`;
+          document.getElementById('budgetBaseAllAmt').textContent = '₹' + fmt2(perStd * bStrength);
+        }
+        if (document.getElementById('bbarPerStudent')) {
+          document.getElementById('bbarFoodHead').textContent = '₹' + fmt2(calc.budget.foodActualHead);
+          document.getElementById('bbarPerStudent').textContent = '₹' + fmt2(perStd);
+          document.getElementById('bbarAllAmt').textContent = '₹' + fmt2(perStd * bStrength);
+        }
+      });
+      document.getElementById('btnToggleBudgetAllCols').addEventListener('click', () => {
+        allowBudgetRateQtyEdit = !allowBudgetRateQtyEdit;
+        renderBudget(computeAll());
       });
       document.getElementById('budgetBody').addEventListener('click', (e) => {
         const mv = e.target.closest('[data-ba-move]');
@@ -4274,6 +4487,8 @@ const APK_WEEKLY_MENU_BASE = [
         state.stock[state.stockDate][id][f] = e.target.value === '' ? '' : (parseFloat(e.target.value) || 0);
         saveState(true);
         const calc = computeAll();
+        const stBInp = document.getElementById('stockBoardersInput');
+        if (stBInp && document.activeElement !== stBInp) stBInp.value = getStockBoarders(calc);
         const ledger = computeFullStockLedger(calc);
         const dayNum = parseInt(state.stockDate.slice(8, 10), 10) || 1;
         const rec = (ledger.byItem[id] || [])[dayNum - 1];
@@ -4472,6 +4687,11 @@ const APK_WEEKLY_MENU_BASE = [
         renderBudget(computeAll());
       });
 
+      document.getElementById('stockBoardersInput').addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        customStockBoarders = (!isNaN(val) && val > 0) ? val : null;
+        renderStock(computeAll());
+      });
       // Initial Boot
       renderAll();
       attachSync();
