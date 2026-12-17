@@ -15,7 +15,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="pms-sync.js?v=11"></script>
+  <script src="pms-sync.js?v=12"></script>
   <style>
     :root {
       --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -1091,8 +1091,8 @@
 
   <script>
     (function () {
-      const STORAGE_PREFIX = 'pms_kendua_unified_v7_';
-      const BASELINE_PREFIX = 'pms_kendua_baseline_v7_';
+      const STORAGE_PREFIX = 'pms_kendua_unified_v8_';
+      const BASELINE_PREFIX = 'pms_kendua_baseline_v8_';
 
       // Embedded 1:1 APK Food, Wood & Weekly Menu definitions
       const APK_FOOD_BASE = [
@@ -1700,41 +1700,6 @@ const APK_WEEKLY_MENU_BASE = [
           });
         }
       }
-
-      // Fix #6: Vertical Keyboard Navigation (Enter / ArrowDown / ArrowUp)
-      document.addEventListener('keydown', (e) => {
-        if (!['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
-        const inp = e.target;
-        if (!inp || inp.tagName !== 'INPUT' || inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'date' || inp.type === 'month') return;
-        const tr = inp.closest('tr');
-        const tbody = tr && tr.closest('tbody');
-        if (!tbody) return;
-        e.preventDefault();
-        const colKey = inp.dataset.pmsDays ? 'pmsDays'
-          : inp.dataset.gvF ? 'gv:' + inp.dataset.gvF
-          : inp.dataset.baF ? 'ba:' + inp.dataset.baF
-          : inp.dataset.fbF ? 'fb:' + inp.dataset.fbF
-          : inp.dataset.stF ? 'st:' + inp.dataset.stF
-          : null;
-        if (!colKey) return;
-        const allInputs = Array.from(tbody.querySelectorAll('input')).filter(x => {
-          const k = x.dataset.pmsDays ? 'pmsDays'
-            : x.dataset.gvF ? 'gv:' + x.dataset.gvF
-            : x.dataset.baF ? 'ba:' + x.dataset.baF
-            : x.dataset.fbF ? 'fb:' + x.dataset.fbF
-            : x.dataset.stF ? 'st:' + x.dataset.stF
-            : null;
-          return k === colKey && !x.disabled;
-        });
-        const idx = allInputs.indexOf(inp);
-        const nextIdx = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
-        if (nextIdx >= 0 && nextIdx < allInputs.length) {
-          const target = allInputs[nextIdx];
-          target.focus();
-          if (typeof target.select === 'function') target.select();
-          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        }
-      });
 
       document.addEventListener('focusin', (e) => {
         document.querySelectorAll('tr.v5-active-row').forEach(r => r.classList.remove('v5-active-row'));
@@ -3774,24 +3739,30 @@ const APK_WEEKLY_MENU_BASE = [
           badgeHtml('Stock (Best)', stockReady);
       }
 
-      function renderAll() {
-        syncDaysIfAutoEnabled();
-        const calc = computeAll();
-        document.getElementById('hdrSchoolName').textContent = state.school.name;
-        document.getElementById('monthPicker').value = state.month;
-        document.getElementById('daysInMonthBadge').textContent = calc.dim + 'd';
-        document.getElementById('chkAutoCalcDays').checked = Boolean(state.autoCalcDays);
+      function safeRun(fn, label) {
+        try { fn(); } catch (err) { console.warn('[PMS v8 ' + label + ']', err); }
+      }
 
-        renderAsstPermissionsBanner();
-        renderRollCall();
-        renderPmsSheet(calc);
-        renderMonthlyRegister();
-        renderVouchers(calc);
-        renderBudget(calc);
-        renderMenu(calc);
-        renderStock(calc);
-        renderSettingsUI(calc);
-        if (window.lucide) window.lucide.createIcons();
+      function renderAll() {
+        safeRun(syncDaysIfAutoEnabled, 'syncDays');
+        const calc = computeAll();
+        safeRun(() => {
+          document.getElementById('hdrSchoolName').textContent = state.school.name;
+          document.getElementById('monthPicker').value = state.month;
+          document.getElementById('daysInMonthBadge').textContent = calc.dim + 'd';
+          document.getElementById('chkAutoCalcDays').checked = Boolean(state.autoCalcDays);
+        }, 'header');
+
+        safeRun(renderAsstPermissionsBanner, 'perms');
+        safeRun(renderRollCall, 'rollcall');
+        safeRun(() => renderPmsSheet(calc), 'pmsSheet');
+        safeRun(renderMonthlyRegister, 'register');
+        safeRun(() => renderVouchers(calc), 'vouchers');
+        safeRun(() => renderBudget(calc), 'budget');
+        safeRun(() => renderMenu(calc), 'menu');
+        safeRun(() => renderStock(calc), 'stock');
+        safeRun(() => renderSettingsUI(calc), 'settings');
+        safeRun(() => { if (window.lucide) window.lucide.createIcons(); }, 'icons');
       }
 
       // ---------- TODAY'S MENU MODAL ----------
