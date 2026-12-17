@@ -1,4 +1,4 @@
-// pms-sync.js (v7) — Shared Firebase Firestore, Anonymous Auth, Offline Mode, Role Access & APK-Parity Sync Bridge
+// pms-sync.js (v8) — Shared Firebase Firestore, Anonymous Auth, Offline Mode, Role Access & APK-Parity Sync Bridge
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyDw1Np--87IxYeTZz-1AbSW4nc5rNSVEAA",
@@ -277,7 +277,6 @@
     });
   };
 
-  // APK-exact past-day permission helpers (pastDayApprovals map)
   window.requestPastDayPermissionCloud = function (hostelType, monthStr, dateStr) {
     if (!db || window.pmsOfflineMode) return Promise.resolve();
     const h = hostelType === "boys" ? "boys" : "girls";
@@ -314,7 +313,6 @@
     });
   };
 
-  // Read-only server fetch for "Check Cloud Sync" modal & manual Pull
   window.pullKenduaMonthOnce = function (hostelType, monthStr) {
     const h = hostelType === "boys" ? "boys" : "girls";
     const path = `schools/KENDUA/hostels/${h}/months/${monthStr}`;
