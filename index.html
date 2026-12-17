@@ -101,52 +101,61 @@
       border-color: #0f766e !important;
     }
 
-    /* Official Government Print / PDF Portal Styles (1:1 APK Parity) */
-    .print-vtext {
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      white-space: nowrap;
-      display: inline-block;
-      line-height: 1.1;
-    }
+    /* Official Government Print / PDF Portal Styles (v10 Zero-Overflow Engine) */
     .v6-pdf-page {
-      width: 280mm !important;
-      max-width: 280mm !important;
+      width: 100% !important;
+      max-width: 100% !important;
       margin-left: auto !important;
       margin-right: auto !important;
       box-sizing: border-box !important;
-      overflow: hidden !important;
+      overflow: visible !important;
       background: #ffffff !important;
-      padding: 1.5mm 2mm !important;
-    }
-    .v7-pms-page {
-      min-height: 188mm !important;
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: space-between !important;
+      padding: 6px 8px !important;
+      color: #000000 !important;
     }
     .v7-pms-page .official-print-table th,
     .v7-pms-page .official-print-table td {
-      padding: 2.8px 3px !important;
-      font-size: 9px !important;
+      padding: 2.5px 3px !important;
+      font-size: 8.5px !important;
+      line-height: 1.2 !important;
+    }
+    .v7-pms-page .official-print-table thead th {
+      font-size: 7.6px !important;
+      line-height: 1.15 !important;
+      vertical-align: middle !important;
+      text-align: center !important;
+      background: #f1f5f9 !important;
     }
     .v7-budget-page .official-print-table th,
     .v7-budget-page .official-print-table td {
-      padding: 1px 2px !important;
-      font-size: 7.4px !important;
+      padding: 1.2px 2.5px !important;
+      font-size: 7.5px !important;
+      line-height: 1.15 !important;
+    }
+    .v7-stock-page .official-print-table th,
+    .v7-stock-page .official-print-table td {
+      padding: 1.4px 2.5px !important;
+      font-size: 7.6px !important;
+      line-height: 1.15 !important;
+    }
+    .v7-att-page .official-print-table th,
+    .v7-att-page .official-print-table td {
+      padding: 1.6px 3px !important;
+      font-size: 8px !important;
       line-height: 1.15 !important;
     }
     .official-print-table {
       width: 100% !important;
       max-width: 100% !important;
       border-collapse: collapse;
+      table-layout: auto;
       font-size: 8.2px;
-      color: #000;
+      color: #000000;
     }
     .official-print-table th,
     .official-print-table td {
-      border: 1px solid #000 !important;
-      padding: 1.5px 2px !important;
+      border: 1px solid #000000 !important;
+      padding: 2px 3px !important;
       word-break: break-word;
     }
     #official-print-portal { display: none; }
@@ -1577,7 +1586,7 @@ const APK_WEEKLY_MENU_BASE = [
       function applyAutoAdjustGrocery(targetAmt) {
         autoAdjustedMap = {};
         autoAdjustedSummary = '';
-        const calcSum = () => state.groceryVoucher.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0);
+        const calcSum = () => state.groceryVoucher.reduce((s, it) => s + Math.round((Number(it.qty)||0)*(Number(it.rate)||0)), 0);
         const diff = Math.round(targetAmt - calcSum());
         if (diff === 0 || Math.abs(diff) >= 20) return;
 
@@ -2203,7 +2212,7 @@ const APK_WEEKLY_MENU_BASE = [
         const customAmt = (state.foodExtras.customItems || []).reduce((s, it) => s + Math.round((Number(it.qty)||0)*(Number(it.rate)||0)), 0);
         const foodDed = riceAmt + chickenAmt + kathaAmt + customAmt;
         const groceryTarget = balMealTiffin - foodDed;
-        const groceryActual = Math.round(state.groceryVoucher.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0) * 100) / 100;
+        const groceryActual = state.groceryVoucher.reduce((s, it) => s + Math.round((Number(it.qty)||0)*(Number(it.rate)||0)), 0);
 
         // Budget computations (1:1 APK formula)
         const boarderCount = Math.max(1, totals.active || state.boarders.length);
@@ -2404,7 +2413,6 @@ const APK_WEEKLY_MENU_BASE = [
         for (let i = 0; i < calc.rows.length; i += rpp) chunks.push(calc.rows.slice(i, i + rpp));
         if (!chunks.length) chunks.push([]);
         const totalPages = chunks.length;
-        const vth = txt => `<th style="height:64px;vertical-align:bottom;padding-bottom:3px;"><div class="print-vtext font-bold">${txt}</div></th>`;
 
         return chunks.map((chunk, idx) => {
           const isLast = idx === totalPages - 1;
@@ -2440,11 +2448,11 @@ const APK_WEEKLY_MENU_BASE = [
             </tr>` : '';
 
           const footerHtml = isLast ? `
-            <div style="text-align:right;font-weight:700;font-size:10px;margin-top:5px;">${escapeHtml(numberToWords(t.totalExp))}</div>
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px;font-size:9.5px;">
+            <div style="text-align:right;font-weight:700;font-size:9.5px;margin-top:6px;padding-right:2px;">${escapeHtml(numberToWords(t.totalExp))}</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;font-size:9.5px;">
               <div>
                 <div style="font-weight:700;">Memo No. ................................. / Dt. .................................</div>
-                <div style="margin-top:4px;padding-left:24px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
+                <div style="margin-top:4px;padding-left:20px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
               </div>
               <div style="text-align:center;font-weight:700;min-width:170px;">
                 <div>Headmaster</div><div>${escapeHtml(state.school.name)}</div><div>Dist.-${escapeHtml(state.school.district)}</div>
@@ -2452,17 +2460,17 @@ const APK_WEEKLY_MENU_BASE = [
             </div>` : '';
 
           return `
-            <div class="v6-pdf-page v7-pms-page ${!isLast ? 'print-page-break' : ''}">
-              <div><div style="border:1.5px solid #000;margin-bottom:4px;">
+            <div class="v6-pdf-page v7-pms-page">
+              <div style="border:1.5px solid #000;margin-bottom:5px;">
                 <div style="text-align:center;font-weight:800;font-size:12px;padding:4px;border-bottom:1px solid #000;">
                   P.M.S. CALCULATION SHEET FOR ${genderUpper} BOARDERS OF ${escapeHtml(state.school.name.toUpperCase())}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #000;font-size:10px;font-weight:700;">
-                  <div style="background:#d9ead3;padding:3px 10px;border-right:1px solid #000;min-width:140px;">${escapeHtml(mHeading)}</div>
+                  <div style="background:#d9ead3;padding:3px 10px;border-right:1px solid #000;min-width:130px;">${escapeHtml(mHeading)}</div>
                   <div style="text-align:center;flex:1;padding:3px 6px;">${escapeHtml(state.school.address)}</div>
-                  <div style="background:#d9ead3;padding:3px 10px;border-left:1px solid #000;min-width:120px;text-align:right;">Days in Month:- ${calc.dim}</div>
+                  <div style="background:#d9ead3;padding:3px 10px;border-left:1px solid #000;min-width:115px;text-align:right;">Days in Month:- ${calc.dim}</div>
                 </div>
-                <div style="text-align:center;font-size:8.5px;padding:3px 6px;line-height:1.3;">
+                <div style="text-align:center;font-size:8.4px;padding:3px 6px;line-height:1.3;">
                   <div style="font-weight:700;">${escapeHtml(formulaLine)}</div>
                   <div>${escapeHtml(state.school.resolution)}</div>
                 </div>
@@ -2471,21 +2479,26 @@ const APK_WEEKLY_MENU_BASE = [
                 <thead>
                   <tr>
                     <th rowspan="2" style="width:24px;">Sl.<br/>No.</th>
-                    <th rowspan="2" style="min-width:130px;">Name of the<br/>Boarders</th>
-                    ${vth('Class').replace('<th ', '<th rowspan="2" ')}
-                    ${vth('Caste').replace('<th ', '<th rowspan="2" ')}
-                    ${vth('No. of days<br/>Present').replace('<th ', '<th rowspan="2" ')}
-                    ${vth('No. of Meals<br/>Consumed').replace('<th ', '<th rowspan="2" ')}
-                    ${vth('Rate Per Meal').replace('<th ', '<th rowspan="2" ')}
-                    ${vth('Rate Per Tiffin<br/>Per Day').replace('<th ', '<th rowspan="2" ')}
-                    <th colspan="6" class="text-center font-bold">VARIOUS EXPENDITURE FOR THE MONTH</th>
-                    <th rowspan="2" style="width:62px;font-size:8px;line-height:1.15;">TOTAL<br/>EXPENDITURE<br/>INCURRED<br/>DURING THE<br/>MONTH</th>
-                    <th rowspan="2" style="width:52px;font-size:8.5px;">Unspent<br/>Amount</th>
+                    <th rowspan="2" style="min-width:125px;">Name of the<br/>Boarders</th>
+                    <th rowspan="2" style="width:30px;">Class</th>
+                    <th rowspan="2" style="width:32px;">Caste</th>
+                    <th rowspan="2" style="width:38px;">Days<br/>Present</th>
+                    <th rowspan="2" style="width:42px;">Meals<br/>Cons.</th>
+                    <th rowspan="2" style="width:40px;">Rate /<br/>Meal</th>
+                    <th rowspan="2" style="width:40px;">Rate /<br/>Tiffin</th>
+                    <th colspan="6" class="text-center font-bold">VARIOUS EXPENDITURE FOR THE MONTH (₹)</th>
+                    <th rowspan="2" style="width:58px;">Total Exp.<br/>Incurred</th>
+                    <th rowspan="2" style="width:52px;">Unspent<br/>Amount</th>
                   </tr>
                   <tr>
-                    ${vth('MEAL PRICE')}${vth('TIFFIN PRICE')}${vth('DTH & MISC.')}${vth('SANITATION')}${vth('KITCHEN<br/>MANAGEMENT')}${vth(`TOILETRIES<br/>ETC.(${genderTitle})`)}
+                    <th style="width:48px;">Meal<br/>Price</th>
+                    <th style="width:44px;">Tiffin<br/>Price</th>
+                    <th style="width:44px;">DTH &amp;<br/>Misc.</th>
+                    <th style="width:44px;">Sanit.</th>
+                    <th style="width:44px;">Kitchen<br/>Mng.</th>
+                    <th style="width:48px;">Toiletries<br/>(${genderTitle})</th>
                   </tr>
-                  <tr style="font-size:8.5px;font-weight:700;text-align:center;">
+                  <tr style="font-size:8px;font-weight:700;text-align:center;background:#fff;">
                     ${Array.from({length:16}, (_,n)=>`<td>${n+1}</td>`).join('')}
                   </tr>
                 </thead>
@@ -2511,13 +2524,13 @@ const APK_WEEKLY_MENU_BASE = [
             <td class="text-right font-bold">${fmt2(g.totalExp)}</td><td class="text-right font-bold">${fmt2(g.unspent)}</td>
           </tr>`;
         return `
-          <div style="padding:4px;background:#fff;">
+          <div class="v6-pdf-page">
             <div style="border:1.5px solid #000;text-align:center;padding:6px;margin-bottom:8px;background:#d9ead3;">
               <div style="font-weight:800;font-size:13px;">ABSTRACT OF P.M.S. CALCULATION OF ST/SC ${genderUpper} BOARDERS FOR ${escapeHtml(mUpper)}</div>
               <div style="font-size:10.5px;font-weight:700;margin-top:2px;">${escapeHtml(state.school.name.toUpperCase())}, ${escapeHtml(state.school.address)}</div>
               <div style="font-size:9px;margin-top:2px;">${escapeHtml(state.school.resolution)}</div>
             </div>
-            <table class="official-print-table tabular-nums" style="font-size:10.5px;">
+            <table class="official-print-table tabular-nums" style="font-size:10px;">
               <thead>
                 <tr style="background:#f1f5f9;">
                   <th class="text-left">Category</th><th>Total</th><th>Active</th><th>Days</th><th>Meals</th>
@@ -2548,45 +2561,56 @@ const APK_WEEKLY_MENU_BASE = [
 
       function buildAttendancePrintHtml(kind) {
         const dim = getDaysInMonth(state.month);
+        const RPP = 36;
         if (kind === 'daily-att') {
           const dStr = state.rollCallDate || getTodayStr();
           let pCount = 0;
-          const rows = state.boarders.map((b, i) => {
-            const p = isPresentOnDate(dStr, b.id);
-            if (p) pCount++;
-            return `<tr><td class="text-center">${i+1}</td><td class="text-left font-semibold">${escapeHtml(b.name)}</td><td class="text-center">${escapeHtml(b.class)}</td><td class="text-center">${escapeHtml(b.caste)}</td><td class="text-center font-bold" style="color:${p ? '#065f46' : '#be123c'};">${p ? 'Present' : 'Absent'}</td></tr>`;
+          state.boarders.forEach(b => { if (isPresentOnDate(dStr, b.id)) pCount++; });
+          const chunks = [];
+          for (let i = 0; i < state.boarders.length; i += RPP) chunks.push(state.boarders.slice(i, i + RPP));
+          if (!chunks.length) chunks.push([]);
+          return chunks.map((chunk, cIdx) => {
+            const rows = chunk.map((b, i) => {
+              const p = isPresentOnDate(dStr, b.id);
+              return `<tr><td class="text-center">${cIdx * RPP + i + 1}</td><td class="text-left font-semibold">${escapeHtml(b.name)}</td><td class="text-center">${escapeHtml(b.class)}</td><td class="text-center">${escapeHtml(b.caste)}</td><td class="text-center font-bold" style="color:${p ? '#065f46' : '#be123c'};">${p ? 'Present' : 'Absent'}</td></tr>`;
+            }).join('');
+            return `
+              <div class="v6-pdf-page v7-att-page">
+                <div style="border:1.5px solid #000;background:#d9ead3;text-align:center;padding:4px 6px;margin-bottom:5px;font-weight:800;font-size:11.5px;">
+                  DAILY HOSTEL ROLL CALL — ${escapeHtml(state.school.name.toUpperCase())} (${escapeHtml(dStr)}) &bull; Present: ${pCount} / ${state.boarders.length}
+                </div>
+                <table class="official-print-table tabular-nums">
+                  <thead><tr style="background:#f1f5f9;"><th style="width:36px;">Sl.</th><th class="text-left">Boarder Name</th><th style="width:60px;">Class</th><th style="width:60px;">Caste</th><th style="width:90px;">Status</th></tr></thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>`;
+          }).join('');
+        }
+        let head = '<tr><th class="text-left" style="min-width:130px;">Boarder</th>';
+        for (let d = 1; d <= dim; d++) head += `<th style="width:20px;">${d}</th>`;
+        head += '<th style="width:28px;">Tot</th></tr>';
+        const chunks = [];
+        for (let i = 0; i < state.boarders.length; i += RPP) chunks.push(state.boarders.slice(i, i + RPP));
+        if (!chunks.length) chunks.push([]);
+        return chunks.map((chunk, cIdx) => {
+          const body = chunk.map((b, i) => {
+            let tot = 0, cells = '';
+            for (let d = 1; d <= dim; d++) {
+              const ds = `${state.month}-${pad2(d)}`;
+              const p = isPresentOnDate(ds, b.id);
+              if (p) tot++;
+              cells += `<td class="text-center" style="${p ? 'background:#dcfce7;font-weight:700;' : ''}">${p ? 'P' : ''}</td>`;
+            }
+            return `<tr><td class="text-left whitespace-nowrap">${cIdx * RPP + i + 1}. ${escapeHtml(b.name)}</td>${cells}<td class="text-center font-bold">${tot}</td></tr>`;
           }).join('');
           return `
-            <div style="padding:4px;background:#fff;">
-              <div style="border:1.5px solid #000;background:#d9ead3;text-align:center;padding:5px;margin-bottom:6px;font-weight:800;font-size:12px;">
-                DAILY HOSTEL ROLL CALL — ${escapeHtml(state.school.name.toUpperCase())} (${escapeHtml(dStr)}) &bull; Present: ${pCount} / ${state.boarders.length}
+            <div class="v6-pdf-page v7-att-page">
+              <div style="border:1.5px solid #000;background:#d9ead3;text-align:center;padding:4px 6px;margin-bottom:5px;font-weight:800;font-size:11.5px;">
+                MONTHLY ATTENDANCE REGISTER (1–${dim}) — ${escapeHtml(state.school.name.toUpperCase())} (${escapeHtml(formatMonthUpper(state.month))})
               </div>
-              <table class="official-print-table tabular-nums">
-                <thead><tr style="background:#f1f5f9;"><th>Sl.</th><th class="text-left">Boarder Name</th><th>Class</th><th>Caste</th><th>Status</th></tr></thead>
-                <tbody>${rows}</tbody>
-              </table>
+              <table class="official-print-table tabular-nums"><thead>${head}</thead><tbody>${body}</tbody></table>
             </div>`;
-        }
-        let head = '<tr><th class="text-left">Boarder</th>';
-        for (let d = 1; d <= dim; d++) head += `<th>${d}</th>`;
-        head += '<th>Tot</th></tr>';
-        const body = state.boarders.map((b, i) => {
-          let tot = 0, cells = '';
-          for (let d = 1; d <= dim; d++) {
-            const ds = `${state.month}-${pad2(d)}`;
-            const p = isPresentOnDate(ds, b.id);
-            if (p) tot++;
-            cells += `<td class="text-center" style="${p ? 'background:#dcfce7;font-weight:700;' : ''}">${p ? 'P' : ''}</td>`;
-          }
-          return `<tr><td class="text-left whitespace-nowrap">${i+1}. ${escapeHtml(b.name)}</td>${cells}<td class="text-center font-bold">${tot}</td></tr>`;
         }).join('');
-        return `
-          <div style="padding:4px;background:#fff;">
-            <div style="border:1.5px solid #000;background:#d9ead3;text-align:center;padding:5px;margin-bottom:6px;font-weight:800;font-size:12px;">
-              MONTHLY ATTENDANCE REGISTER (1–${dim}) — ${escapeHtml(state.school.name.toUpperCase())} (${escapeHtml(formatMonthUpper(state.month))})
-            </div>
-            <table class="official-print-table tabular-nums" style="font-size:8.5px;"><thead>${head}</thead><tbody>${body}</tbody></table>
-          </div>`;
       }
 
       function buildVoucherPagesHtml(calc, cfg) {
@@ -2597,8 +2621,8 @@ const APK_WEEKLY_MENU_BASE = [
         let rowsHtml = '';
         for (let i = 0; i < half; i++) {
           const l = left[i], r = right[i];
-          const lt = l ? (Number(l.qty)||0)*(Number(l.rate)||0) : 0;
-          const rt = r ? (Number(r.qty)||0)*(Number(r.rate)||0) : 0;
+          const lt = l ? Math.round((Number(l.qty)||0)*(Number(l.rate)||0)) : 0;
+          const rt = r ? Math.round((Number(r.qty)||0)*(Number(r.rate)||0)) : 0;
           rowsHtml += `
             <tr>
               <td class="text-center">${l ? i+1 : ''}</td><td class="text-left odia">${l ? escapeHtml(l.product) : ''}</td>
@@ -2608,8 +2632,8 @@ const APK_WEEKLY_MENU_BASE = [
             </tr>`;
         }
         let html = `
-          <div class="${cfg.includeNonFoodGrid ? 'print-page-break' : ''}" style="background:#fff;">
-            <div style="border:1.5px solid #000;background:#d9ead3;padding:5px;text-align:center;margin-bottom:6px;">
+          <div class="v6-pdf-page">
+            <div style="border:1.5px solid #000;background:#d9ead3;padding:4px 6px;text-align:center;margin-bottom:5px;">
               <div style="font-weight:800;font-size:12px;">GROCERY &amp; VEGETABLE VOUCHER-1 (ODIA) — ${escapeHtml(formatMonthUpper(state.month))}</div>
               <div style="font-size:10px;font-weight:700;">${escapeHtml(state.school.name)}, ${escapeHtml(state.school.address)}</div>
               <div style="font-size:9.5px;margin-top:2px;">Target Net Balance: ₹${fmt2(calc.groceryTarget)} &nbsp;|&nbsp; Voucher Total: ₹${fmt2(calc.groceryActual)}</div>
@@ -2626,7 +2650,7 @@ const APK_WEEKLY_MENU_BASE = [
                 <tr style="font-weight:700;background:#dcfce7;"><td colspan="9" class="text-right">VOUCHER-1 GRAND TOTAL (₹)</td><td class="text-right">${fmt2(calc.groceryActual)}</td></tr>
               </tfoot>
             </table>
-            <div style="text-align:right;font-weight:700;font-size:10px;margin-top:5px;">${escapeHtml(numberToWords(calc.groceryActual))}</div>
+            <div style="text-align:right;font-weight:700;font-size:9.5px;margin-top:5px;padding-right:2px;">${escapeHtml(numberToWords(calc.groceryActual))}</div>
           </div>`;
 
         if (cfg.includeNonFoodGrid) {
@@ -2646,18 +2670,18 @@ const APK_WEEKLY_MENU_BASE = [
             { title: 'Kitchen Mng. & Transport Voucher', items: state.nonFoodVouchers.kitchen || [] }
           ];
           const cardsHtml = groups.map(g => {
-            const sum = g.items.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0);
+            const sum = sumGrp(g.items);
             return `
               <div style="border:1px solid #000;padding:4px;">
                 <div style="font-weight:800;font-size:10px;background:#f1f5f9;padding:3px;border-bottom:1px solid #000;">${g.title} — Total: ₹${fmt2(sum)}</div>
                 <table class="official-print-table tabular-nums">
                   <thead><tr><th class="text-left">Item</th><th>Qty</th><th>Rate</th><th>Amt</th></tr></thead>
-                  <tbody>${g.items.map(it => `<tr><td class="text-left">${escapeHtml(it.product)}</td><td class="text-center">${it.qty}</td><td class="text-right">${fmt2(it.rate)}</td><td class="text-right font-bold">${fmt2((Number(it.qty)||0)*(Number(it.rate)||0))}</td></tr>`).join('')}</tbody>
+                  <tbody>${g.items.map(it => `<tr><td class="text-left">${escapeHtml(it.product)}</td><td class="text-center">${it.qty}</td><td class="text-right">${fmt2(it.rate)}</td><td class="text-right font-bold">${fmt2(Math.round((Number(it.qty)||0)*(Number(it.rate)||0)))}</td></tr>`).join('')}</tbody>
                 </table>
               </div>`;
           }).join('');
           html += `
-            <div style="background:#fff;">
+            <div class="v6-pdf-page">
               <div style="border:1.5px solid #000;background:#d9ead3;padding:5px;text-align:center;margin-bottom:6px;font-weight:800;font-size:12px;">
                 ABSTRACT OF ALL VOUCHERS &amp; NON-FOOD VOUCHERS — ${escapeHtml(formatMonthUpper(state.month))}
               </div>
@@ -2685,19 +2709,20 @@ const APK_WEEKLY_MENU_BASE = [
         return html;
       }
 
-      // Fix #14: Official 16-Column Budget Print (1:1 APK Parity)
+      // Official 16-Column Budget Print (1:1 APK Parity, Balanced 2-Page Split)
       function buildBudgetPagesHtml(calc, cfg) {
         const b = calc.budget;
         const genderTitle = state.hostelType === 'boys' ? 'Boy' : 'Girl';
         const mHeading = formatMonthHeading(state.month);
         const compact = cfg.layout === '1-page';
-        const chunks = !compact && b.foodList.length > 36 ? [b.foodList.slice(0, 36), b.foodList.slice(36)] : [b.foodList];
+        const splitAt = 37;
+        const chunks = !compact && b.foodList.length > splitAt ? [b.foodList.slice(0, splitAt), b.foodList.slice(splitAt)] : [b.foodList];
 
         return chunks.map((chunk, idx) => {
           const isLast = idx === chunks.length - 1;
           const foodRows = chunk.map((f, rIdx) => `
             <tr>
-              <td class="text-center font-semibold">${idx === 0 ? rIdx + 1 : 37 + rIdx}</td>
+              <td class="text-center font-semibold">${idx === 0 ? rIdx + 1 : splitAt + 1 + rIdx}</td>
               <td class="text-center">${escapeHtml(f.type)}</td>
               <td class="text-left odia font-semibold">${escapeHtml(f.name)}</td>
               <td class="text-right">${fmt3(f.pQty)}</td>
@@ -2739,20 +2764,20 @@ const APK_WEEKLY_MENU_BASE = [
             </tr>` : '';
 
           return `
-            <div class="v6-pdf-page v7-budget-page ${!isLast ? 'print-page-break' : ''}">
+            <div class="v6-pdf-page v7-budget-page">
               <div style="border:2px solid #000;background:#d9ead3;text-align:center;padding:2px 6px;font-weight:800;font-size:11px;">
                 Per Head Dietary/Misc. Expenses for S.T./S.C. ${genderTitle} Boarder Students for the Month of ${escapeHtml(mHeading)}
               </div>
-              <div style="text-align:center;font-weight:700;font-size:10.5px;margin:2px 0;">
+              <div style="text-align:center;font-weight:700;font-size:10px;margin:2px 0;">
                 of ${escapeHtml(state.school.name)}, ${escapeHtml(state.school.address)}
               </div>
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;border:1px solid #000;background:#f1f5f9;padding:3px 8px;margin-bottom:4px;">
+              <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;border:1px solid #000;background:#f1f5f9;padding:2.5px 8px;margin-bottom:3px;">
                 <span>Total Active Boarders: ${b.boarders}</span>
                 <span>Prescribed Budget / Head: ₹${fmt2(b.totalPrescHead)}</span>
                 <span>Assured Budget / Head: ₹${fmt2(b.totalActualHead)}</span>
                 <span>Total Hostel Budget: ₹${fmt2(b.totalHostelBudget)}</span>
               </div>
-              <table class="official-print-table tabular-nums" style="font-size:${compact ? '7.5px' : '8.5px'};">
+              <table class="official-print-table tabular-nums">
                 <thead>
                   <tr style="background:#e2e8f0;font-weight:700;">
                     <th>Sl.</th><th>Type</th><th class="text-left">ARTICLES</th>
@@ -2764,12 +2789,12 @@ const APK_WEEKLY_MENU_BASE = [
                 </thead>
                 <tbody>${foodRows}${fixedRows}</tbody>
               </table>
-              <div style="text-align:center;font-size:9px;font-weight:600;margin-top:4px;">Page ${idx + 1} of ${chunks.length}</div>
+              <div style="text-align:center;font-size:8.5px;font-weight:600;margin-top:3px;">Page ${idx + 1} of ${chunks.length}</div>
             </div>`;
         }).join('');
       }
 
-      // Fix #17: Official 4-Row Daily Stock Register Print (1:1 APK Parity)
+      // Official 4-Row Daily Stock Register Print (1:1 APK Parity, Zero Page Bleed)
       function buildStockPagesHtml(calc, cfg) {
         const stBInp = document.getElementById('stockBoardersInput');
         if (stBInp && document.activeElement !== stBInp) stBInp.value = getStockBoarders(calc);
@@ -2809,7 +2834,6 @@ const APK_WEEKLY_MENU_BASE = [
         dayBlocks.forEach(days => {
           itemBands.forEach((band, iIdx) => {
             pageCounter++;
-            const isLast = pageCounter === totalPages;
             const itemStart = iIdx * ITEMS_PER_BAND + 1;
             const itemEnd = itemStart + band.length - 1;
 
@@ -2822,8 +2846,8 @@ const APK_WEEKLY_MENU_BASE = [
               return rowDefs.map((rd, rIdx) => `
                 <tr style="background:${rd.bg};${rd.bold ? 'font-weight:700;' : ''}">
                   <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};color:${nv.isNonVeg ? '#9f1239' : '#0f172a'};">${rIdx === 0 ? `${pad2(d)}-${pad2(mo)}` : ''}</td>
-                  <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};">${rIdx === 0 ? `${DAY_SHORT[dow]} ${nv.icon}<div style="font-size:7px;">(${getStockBoarders(calc)})</div>` : ''}</td>
-                  ${cfg.includeMenuColumn ? `<td class="odia" style="background:#fff;font-size:7.5px;max-width:110px;">${rIdx === 0 ? escapeHtml(menuBrief) : ''}</td>` : ''}
+                  <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};">${rIdx === 0 ? `${DAY_SHORT[dow]} ${nv.icon}<div style="font-size:6.8px;">(${getStockBoarders(calc)})</div>` : ''}</td>
+                  ${cfg.includeMenuColumn ? `<td class="odia" style="background:#fff;font-size:7px;max-width:105px;">${rIdx === 0 ? escapeHtml(menuBrief) : ''}</td>` : ''}
                   <td class="text-left odia font-bold" style="white-space:nowrap;">${rd.label}</td>
                   ${band.map(it => {
                     const row = (ledger.byItem[it.primaryId] || [])[d - 1] || { opening:0, received:0, available:0, actual:0 };
@@ -2834,21 +2858,21 @@ const APK_WEEKLY_MENU_BASE = [
             }).join('');
 
             pages.push(`
-              <div class="v6-pdf-page ${!isLast ? 'print-page-break' : ''}">
-                <div style="border:2px solid #000;background:#d9ead3;text-align:center;padding:3px 6px;font-weight:800;font-size:12px;">
+              <div class="v6-pdf-page v7-stock-page">
+                <div style="border:2px solid #000;background:#d9ead3;text-align:center;padding:3px 6px;font-weight:800;font-size:11.5px;">
                   ${escapeHtml(state.school.name.toUpperCase())} — DAILY STOCK REGISTER (${escapeHtml(mUpper)})
                 </div>
-                <div style="text-align:center;font-size:9px;font-weight:700;margin:3px 0 4px;">
+                <div style="text-align:center;font-size:8.5px;font-weight:700;margin:2px 0 3px;">
                   Days ${days[0]}–${days[days.length - 1]} &nbsp;|&nbsp; Items ${itemStart}–${itemEnd} of ${itemsToPrint.length} &nbsp;|&nbsp; ବଳକା (Open) &bull; ଜମା (Recv) &bull; ମୋଟ (Total) &bull; ମୋଟ ଖର୍ଚ୍ଚ (Used) &nbsp;|&nbsp; Page ${pageCounter} of ${totalPages}
                 </div>
-                <table class="official-print-table tabular-nums" style="font-size:8.5px;">
+                <table class="official-print-table tabular-nums">
                   <thead>
                     <tr style="background:#e2e8f0;font-weight:700;">
-                      <th style="width:42px;">Date</th>
-                      <th style="width:42px;">Day</th>
-                      ${cfg.includeMenuColumn ? '<th class="text-left" style="width:110px;">Menu</th>' : ''}
-                      <th class="text-left" style="width:68px;">Row (ବିବରଣୀ)</th>
-                      ${band.map(it => `<th class="text-center odia">${escapeHtml(it.name)}<div style="font-size:7.5px;font-weight:600;">(${escapeHtml(it.unit)})</div></th>`).join('')}
+                      <th style="width:38px;">Date</th>
+                      <th style="width:40px;">Day</th>
+                      ${cfg.includeMenuColumn ? '<th class="text-left" style="width:105px;">Menu</th>' : ''}
+                      <th class="text-left" style="width:62px;">Row (ବିବରଣୀ)</th>
+                      ${band.map(it => `<th class="text-center odia">${escapeHtml(it.name)}<div style="font-size:7px;font-weight:600;">(${escapeHtml(it.unit)})</div></th>`).join('')}
                     </tr>
                   </thead>
                   <tbody>${bodyHtml}</tbody>
@@ -2861,8 +2885,9 @@ const APK_WEEKLY_MENU_BASE = [
 
       function buildReportHtml(jobKind, cfg = {}) {
         const calc = computeAll();
+        if (Array.isArray(jobKind)) return jobKind.map(k => buildReportHtml(k, cfg)).join('');
         if (jobKind === 'pms') return buildPmsPagesHtml(calc, cfg.rowsPerPage || 20);
-        if (jobKind === 'pms-abstract') return buildPmsPagesHtml(calc, cfg.rowsPerPage || 20) + '<div class="print-page-break"></div>' + buildAbstractPageHtml(calc);
+        if (jobKind === 'pms-abstract') return buildPmsPagesHtml(calc, cfg.rowsPerPage || 20) + buildAbstractPageHtml(calc);
         if (jobKind === 'abstract') return buildAbstractPageHtml(calc);
         if (jobKind === 'daily-att' || jobKind === 'monthly-att') return buildAttendancePrintHtml(jobKind);
         if (jobKind === 'voucher') return buildVoucherPagesHtml(calc, cfg);
@@ -2871,12 +2896,21 @@ const APK_WEEKLY_MENU_BASE = [
         return '';
       }
 
-      // Fix #13: Explicit A4 dimensions (297mm 210mm Landscape default)
+      function applyPrintPageBreaks(container) {
+        const pages = container.querySelectorAll('.v6-pdf-page');
+        pages.forEach((p, i) => {
+          p.classList.toggle('print-page-break', i < pages.length - 1);
+        });
+      }
+
+      // Explicit A4 dimensions (297mm 210mm Landscape default) for native browser print
       function triggerOfficialPrint(jobKind, cfg = {}) {
         const orient = cfg.orientation === 'portrait' ? 'portrait' : 'landscape';
         const sizeCss = orient === 'portrait' ? '210mm 297mm' : '297mm 210mm';
         document.getElementById('dynamicPageOrientation').textContent = `@page { size: ${sizeCss}; margin: 6mm; }`;
-        document.getElementById('official-print-portal').innerHTML = buildReportHtml(jobKind, cfg);
+        const portal = document.getElementById('official-print-portal');
+        portal.innerHTML = buildReportHtml(jobKind, cfg);
+        applyPrintPageBreaks(portal);
         document.body.classList.add('portal-printing');
         setTimeout(() => {
           window.print();
@@ -2884,7 +2918,7 @@ const APK_WEEKLY_MENU_BASE = [
         }, 140);
       }
 
-      // Fix #20: Direct PDF Download & Native Share PDF (html2pdf.js)
+      // v10 Per-Page Isolated PDF Renderer (Zero Overlap, Zero Clipping, Zero Blank Pages)
       async function generatePdfBlobOrDownload(jobKind, cfg = {}, shareMode = false) {
         if (typeof html2pdf === 'undefined') {
           showToast('PDF generator not loaded — opening Print Dialog instead');
@@ -2899,31 +2933,72 @@ const APK_WEEKLY_MENU_BASE = [
         const banner = document.createElement('div');
         banner.id = 'pdfCaptureBanner';
         banner.textContent = shareMode ? 'Preparing Official PDF for sharing...' : 'Generating Official PDF...';
+
+        const captureW = orient === 'portrait' ? 740 : 1040;
         const wrapper = document.createElement('div');
-        wrapper.style.width = orient === 'portrait' ? '760px' : '1090px';
+        wrapper.style.width = captureW + 'px';
         wrapper.style.margin = '0 auto';
         wrapper.style.background = '#ffffff';
-        wrapper.innerHTML = Array.isArray(jobKind)
-          ? jobKind.map((k, i) => (i > 0 ? '<div class="print-page-break"></div>' : '') + buildReportHtml(k, cfg)).join('')
-          : buildReportHtml(jobKind, cfg);
+        wrapper.innerHTML = buildReportHtml(jobKind, cfg);
+
         overlay.appendChild(wrapper);
         document.body.appendChild(overlay);
         document.body.appendChild(banner);
         if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
         await new Promise(r => setTimeout(r, 180));
 
-        const opt = {
-          margin: 5,
-          filename,
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: orient === 'portrait' ? 800 : 1120 },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: orient },
-          pagebreak: { mode: ['css', 'legacy'], after: '.print-page-break' }
-        };
-
         try {
+          const pageEls = Array.from(wrapper.querySelectorAll('.v6-pdf-page'));
+          if (!pageEls.length) throw new Error('No printable pages found');
+
+          const pageW = orient === 'portrait' ? 210 : 297;
+          const pageH = orient === 'portrait' ? 297 : 210;
+          const margin = 6;
+          const maxW = pageW - margin * 2;
+          const maxH = pageH - margin * 2;
+
+          // Initialize clean jsPDF instance through html2pdf's bundled jsPDF
+          const dummy = document.createElement('div');
+          dummy.style.cssText = 'width:1px;height:1px;background:#ffffff;';
+          const pdf = await html2pdf()
+            .set({ margin: 0, jsPDF: { unit: 'mm', format: 'a4', orientation: orient } })
+            .from(dummy)
+            .toPdf()
+            .get('pdf');
+
+          for (let i = 0; i < pageEls.length; i++) {
+            banner.textContent = `Rendering page ${i + 1} of ${pageEls.length}...`;
+            const el = pageEls[i];
+            const canvas = await html2pdf()
+              .set({
+                margin: 0,
+                html2canvas: {
+                  scale: 2,
+                  useCORS: true,
+                  logging: false,
+                  backgroundColor: '#ffffff',
+                  scrollX: 0,
+                  scrollY: 0,
+                  width: el.offsetWidth || captureW,
+                  windowWidth: el.offsetWidth || captureW
+                }
+              })
+              .from(el)
+              .toCanvas()
+              .get('canvas');
+
+            if (i > 0) pdf.addPage('a4', orient);
+            const scale = Math.min(maxW / canvas.width, maxH / canvas.height);
+            const drawW = canvas.width * scale;
+            const drawH = canvas.height * scale;
+            const x = margin + (maxW - drawW) / 2;
+            const y = margin;
+            const imgData = canvas.toDataURL('image/jpeg', 0.96);
+            pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+          }
+
           if (shareMode && navigator.share) {
-            const blob = await html2pdf().set(opt).from(wrapper).outputPdf('blob');
+            const blob = pdf.output('blob');
             const file = new File([blob], filename, { type: 'application/pdf' });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
               await navigator.share({ title: filename, text: `${state.school.name} — ${formatMonthHeading(state.month)}`, files: [file] });
@@ -2933,7 +3008,7 @@ const APK_WEEKLY_MENU_BASE = [
               showToast('Downloaded PDF (Share not supported on this browser)');
             }
           } else {
-            await html2pdf().set(opt).from(wrapper).save();
+            pdf.save(filename);
             showToast('Downloaded ' + filename);
           }
         } catch (err) {
@@ -2941,7 +3016,8 @@ const APK_WEEKLY_MENU_BASE = [
           showToast('Opening print dialog as fallback');
           triggerOfficialPrint(jobKind, cfg);
         } finally {
-          if (overlay.parentNode) document.body.removeChild(overlay); if (banner.parentNode) document.body.removeChild(banner);
+          if (overlay.parentNode) document.body.removeChild(overlay);
+          if (banner.parentNode) document.body.removeChild(banner);
         }
       }
 
@@ -3074,10 +3150,7 @@ const APK_WEEKLY_MENU_BASE = [
         document.getElementById('modalReportPicker').classList.remove('flex');
         const cfg = { orientation: 'landscape', rowsPerPage: 20, layout: '2-page', onlyNonZero: true, includeNonFoodGrid: true, startDay: 1, endDay: getDaysInMonth(state.month), hideZeroItems: true, includeMenuColumn: false };
         if (currentPickerMode === 'print') {
-          document.getElementById('dynamicPageOrientation').textContent = '@page { size: 297mm 210mm; margin: 6mm; }';
-          document.getElementById('official-print-portal').innerHTML = selected.map((k, i) => (i > 0 ? '<div class="print-page-break"></div>' : '') + buildReportHtml(k, cfg)).join('');
-          document.body.classList.add('portal-printing');
-          setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('portal-printing'), 400); }, 140);
+          triggerOfficialPrint(selected.length === 1 ? selected[0] : selected, cfg);
         } else {
           generatePdfBlobOrDownload(selected.length === 1 ? selected[0] : selected, cfg, currentPickerMode === 'share');
         }
@@ -3151,8 +3224,44 @@ const APK_WEEKLY_MENU_BASE = [
 
       function updateBudgetSummaryInPlace(calc) {
         const b = calc.budget;
-        document.getElementById('budgetSummaryPill').textContent = `Food ₹${fmtINR(Math.round(b.foodActualHead))} + Fixed ₹${fmtINR(Math.round(b.fixedHead))} = ₹${fmtINR(Math.round(b.totalActualHead))}/head`;
+        const bStrength = getBudgetStrength(calc);
+        const perStd = b.totalActualHead;
+        const allStdTotal = perStd * bStrength;
+        document.getElementById('budgetSummaryPill').textContent = `Food ₹${fmtINR(Math.round(b.foodActualHead))} + Fixed ₹${fmtINR(Math.round(b.fixedHead))} = ₹${fmtINR(Math.round(perStd))}/head`;
         document.getElementById('fixedTotalBadge').textContent = `₹${fmtINR(Math.round(b.fixedHead))} / head`;
+        const mCol = manageBudget ? '' : 'hidden';
+        const q = (document.getElementById('budgetSearch').value || '').trim().toLowerCase();
+        const visibleFood = b.foodList.filter(a => (activeBudgetCat === 'ALL' || a.type === activeBudgetCat) && (!q || a.name.toLowerCase().includes(q)));
+        const totFoodTime = visibleFood.reduce((s, a) => s + (a.aQty * a.times * bStrength * a.price), 0);
+        if (document.getElementById('budgetFoot')) {
+          document.getElementById('budgetFoot').innerHTML = `
+            <tr class="bg-slate-100 font-bold">
+              <td colspan="9" class="text-right">FOOD TOTAL / HEAD</td>
+              <td class="text-right text-teal-900">₹${fmt2(b.foodActualHead)}</td>
+              <td class="text-right text-emerald-900 bg-emerald-50">₹${fmt2(totFoodTime)}</td>
+              <td class="budget-manage-col ${mCol}"></td>
+            </tr>`;
+        }
+        if (document.getElementById('fixedBudgetFoot')) {
+          document.getElementById('fixedBudgetFoot').innerHTML = `
+            <tr class="bg-emerald-100/70 font-extrabold">
+              <td colspan="5" class="text-right">GRAND TOTAL (FOOD + FIXED)</td>
+              <td class="text-right text-teal-950">₹${fmt2(perStd)}</td>
+              <td class="text-right text-emerald-950 bg-emerald-50">₹${fmt2(allStdTotal)}</td>
+              <td class="budget-manage-col ${mCol}"></td>
+            </tr>`;
+        }
+        if (document.getElementById('budgetBasePerStudent')) {
+          document.getElementById('budgetBasePerStudent').textContent = '₹' + fmt2(perStd);
+          document.getElementById('budgetBaseAllLbl').textContent = `Monthly Expenditure for All (${bStrength} Students)`;
+          document.getElementById('budgetBaseAllAmt').textContent = '₹' + fmt2(allStdTotal);
+        }
+        if (document.getElementById('bbarPerStudent')) {
+          document.getElementById('bbarFoodHead').textContent = '₹' + fmt2(b.foodActualHead);
+          document.getElementById('bbarPerStudent').textContent = '₹' + fmt2(perStd);
+          document.getElementById('bbarAllLbl').textContent = `All (${bStrength} Std):`;
+          document.getElementById('bbarAllAmt').textContent = '₹' + fmt2(allStdTotal);
+        }
       }
 
       // ---------- FULL SECTION RENDERERS ----------
@@ -4240,17 +4349,18 @@ const APK_WEEKLY_MENU_BASE = [
         saveState(true);
         const tr = e.target.closest('tr');
         if (tr) tr.querySelector('[data-nf-amt]').textContent = fmtINR(Math.round((Number(it.qty)||0)*(Number(it.rate)||0)));
+        const calc = computeAll();
         const card = e.target.closest('[data-nf-card]');
         if (card) {
-          const calc = computeAll();
           const targets = { dthMisc: calc.totals.dth, toiletries: calc.totals.toil, sanitation: calc.totals.san, kitchen: calc.totals.kit };
-          const actual = Math.round((state.nonFoodVouchers[g]||[]).reduce((s, x) => s + (Number(x.qty)||0)*(Number(x.rate)||0), 0) * 100) / 100;
+          const actual = (state.nonFoodVouchers[g]||[]).reduce((s, x) => s + Math.round((Number(x.qty)||0)*(Number(x.rate)||0)), 0);
           const ok = Math.abs(targets[g] - actual) < 0.5;
           card.querySelector('[data-nf-actual]').textContent = '₹' + fmtINR(actual);
           const b = card.querySelector('[data-nf-badge]');
           b.textContent = ok ? 'Matched' : 'Diff ₹' + fmtINR(Math.abs(targets[g] - actual));
           b.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
         }
+        updateVoucherSummaryInPlace(calc);
       });
       document.getElementById('nonFoodVouchersGrid').addEventListener('click', (e) => {
         const addBtn = e.target.closest('[data-nf-add]');
@@ -4321,8 +4431,16 @@ const APK_WEEKLY_MENU_BASE = [
         const row = calc.budget.foodMap[id];
         const tr = e.target.closest('tr');
         if (row && tr) {
+          const bStrength = getBudgetStrength(calc);
           if (tr.querySelector('[data-ba-pday]')) tr.querySelector('[data-ba-pday]').textContent = fmt3(row.pQty * row.times);
           tr.querySelector('[data-ba-exp]').textContent = '₹' + fmt2(row.actualExpnd);
+          if (f === 'actTimeQty') {
+            const aQtyInp = tr.querySelector('[data-ba-f="aQty"]');
+            if (aQtyInp && document.activeElement !== aQtyInp) aQtyInp.value = a.aQty;
+          } else if (f === 'aQty' || f === 'times') {
+            const actInp = tr.querySelector('[data-ba-f="actTimeQty"]');
+            if (actInp && document.activeElement !== actInp) actInp.value = Math.round(row.aQty * row.times * bStrength * 1000) / 1000;
+          }
         }
         updateBudgetSummaryInPlace(calc);
         const bStrength = getBudgetStrength(calc);
@@ -4367,9 +4485,15 @@ const APK_WEEKLY_MENU_BASE = [
         if (!fx || !f) return;
         fx[f] = parseFloat(e.target.value) || 0;
         saveState(true);
+        const calc = computeAll();
+        const bStrength = getBudgetStrength(calc);
+        const expHead = (Number(fx.qty)||0)*(Number(fx.price)||0);
         const tr = e.target.closest('tr');
-        if (tr) tr.querySelector('[data-fb-exp]').textContent = '₹' + fmt2((Number(fx.qty)||0)*(Number(fx.price)||0));
-        updateBudgetSummaryInPlace(computeAll());
+        if (tr) {
+          tr.querySelector('[data-fb-exp]').textContent = '₹' + fmt2(expHead);
+          if (tr.querySelector('[data-fb-tot]')) tr.querySelector('[data-fb-tot]').textContent = '₹' + fmt2(expHead * bStrength);
+        }
+        updateBudgetSummaryInPlace(calc);
       });
       document.getElementById('fixedBudgetBody').addEventListener('click', (e) => {
         const mv = e.target.closest('[data-fb-move]');
