@@ -1,4 +1,4 @@
-// pms-sync.js (v12) — Shared Firebase Firestore, Anonymous Auth, Offline Mode, Role Access & APK-Parity Sync Bridge
+// pms-sync.js (v13) — Shared Firebase Firestore, Anonymous Auth, Offline Mode, Role Access & APK-Parity Sync Bridge
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyDw1Np--87IxYeTZz-1AbSW4nc5rNSVEAA",
