@@ -101,7 +101,7 @@
       border-color: #0f766e !important;
     }
 
-    /* Official Government Print / PDF Portal Styles (v11 Full-Page Fit Engine) */
+    /* Official Government Print / PDF Portal Styles (v12 Exact A4 Fit — Browser Print + PDF) */
     .v6-pdf-page {
       width: 100% !important;
       max-width: 100% !important;
@@ -110,63 +110,78 @@
       box-sizing: border-box !important;
       overflow: visible !important;
       background: #ffffff !important;
-      padding: 6px 8px !important;
+      padding: 4px 6px !important;
       color: #000000 !important;
     }
     .v7-pms-page {
-      min-height: 740px !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
+    }
+    #pdfCaptureOverlay .v7-pms-page,
+    #pdfCaptureOverlay .v7-abstract-page {
+      min-height: 700px !important;
     }
     .v7-pms-page .official-print-table th,
     .v7-pms-page .official-print-table td {
-      padding: 5px 4px !important;
-      font-size: 10.5px !important;
-      line-height: 1.25 !important;
+      padding: 2.2px 3.5px !important;
+      font-size: 9px !important;
+      line-height: 1.18 !important;
+      white-space: nowrap !important;
     }
     .v7-pms-page .official-print-table thead th {
-      font-size: 9px !important;
-      line-height: 1.2 !important;
+      font-size: 8.2px !important;
+      line-height: 1.15 !important;
       vertical-align: middle !important;
       text-align: center !important;
       background: #f1f5f9 !important;
+      white-space: normal !important;
+      word-break: normal !important;
     }
     .v7-abstract-page {
-      min-height: 740px !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
-      padding: 12px 10px !important;
+      padding: 10px 8px !important;
     }
     .v7-abstract-page .official-print-table th,
     .v7-abstract-page .official-print-table td {
-      padding: 9px 6px !important;
-      font-size: 11.5px !important;
+      padding: 8px 6px !important;
+      font-size: 11px !important;
       line-height: 1.3 !important;
+      white-space: nowrap !important;
     }
     .v7-budget-page .official-print-table th,
     .v7-budget-page .official-print-table td {
-      padding: 1.8px 3px !important;
-      font-size: 8.2px !important;
-      line-height: 1.2 !important;
+      padding: 1.4px 2.5px !important;
+      font-size: 7.8px !important;
+      line-height: 1.15 !important;
+      white-space: nowrap !important;
+    }
+    .v7-budget-page .official-print-table thead th {
+      white-space: normal !important;
     }
     .v7-stock-page .official-print-table th,
     .v7-stock-page .official-print-table td {
-      padding: 2.2px 3px !important;
-      font-size: 8.4px !important;
-      line-height: 1.2 !important;
+      padding: 1.8px 2.5px !important;
+      font-size: 8px !important;
+      line-height: 1.15 !important;
+      white-space: nowrap !important;
+    }
+    .v7-stock-page .official-print-table thead th {
+      white-space: normal !important;
     }
     .v7-att-page .official-print-table th,
     .v7-att-page .official-print-table td {
-      padding: 2.2px 4px !important;
-      font-size: 9px !important;
-      line-height: 1.2 !important;
+      padding: 1.8px 3px !important;
+      font-size: 8.5px !important;
+      line-height: 1.15 !important;
+      white-space: nowrap !important;
     }
     .v7-voucher-page .official-print-table th,
     .v7-voucher-page .official-print-table td {
-      padding: 3px 4px !important;
-      font-size: 9.5px !important;
+      padding: 2.5px 4px !important;
+      font-size: 9px !important;
       line-height: 1.2 !important;
     }
     .official-print-table {
@@ -174,14 +189,15 @@
       max-width: 100% !important;
       border-collapse: collapse;
       table-layout: auto;
-      font-size: 9px;
+      font-size: 8.8px;
       color: #000000;
     }
     .official-print-table th,
     .official-print-table td {
       border: 1px solid #000000 !important;
-      padding: 2.5px 4px !important;
-      word-break: break-word;
+      padding: 2px 3.5px !important;
+      word-break: normal;
+      overflow-wrap: break-word;
     }
     #official-print-portal { display: none; }
 
@@ -204,6 +220,9 @@
         display: block !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+      }
+      .v7-pms-page, .v7-abstract-page {
+        min-height: auto !important;
       }
       .print-page-break {
         page-break-after: always;
@@ -2425,13 +2444,28 @@ const APK_WEEKLY_MENU_BASE = [
       });
 
       // ---------- OFFICIAL GOVERNMENT PRINT / PDF ENGINE (FIXES #7, #12, #13, #14, #17, #20) ----------
+      function svgVHeader(lines, w, h, fontSize) {
+        const fs = fontSize || 9.5;
+        const arr = Array.isArray(lines) ? lines : [lines];
+        const cx = w / 2;
+        const cy = h / 2;
+        const lineGap = fs + 2;
+        const startOffset = -((arr.length - 1) * lineGap) / 2;
+        const tspans = arr.map((txt, i) => {
+          const dy = startOffset + i * lineGap;
+          return `<text x="${cx}" y="${cy + dy}" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="${fs}" font-weight="700" fill="#000000" transform="rotate(-90 ${cx} ${cy})">${escapeHtml(txt)}</text>`;
+        }).join('');
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin:0 auto;">${tspans}</svg>`;
+      }
+
       function buildPmsPagesHtml(calc, rowsPerPage) {
         const isBoys = state.hostelType === 'boys';
         const genderUpper = isBoys ? 'BOYS' : 'GIRLS';
-        const genderTitle = isBoys ? 'BOY' : 'GIRL';
+        const genderTitle = isBoys ? 'Girl' : 'Girl';
+        const genderCap = isBoys ? 'BOY' : 'GIRL';
         const r = state.rates;
         const mHeading = formatMonthHeading(state.month);
-        const formulaLine = `Meal Amount for the Month=${fmt2(r.ceiling)}-(Tiffin/Breakfast ${fmt2(r.tiffin)}+ DTH & Misc. Exp. ${fmt2(r.dthMisc)}+ Sanitation ${fmt2(r.sanitation)}+ Kitchen Mng. ${fmt2(r.kitchen)}+ Toiletries(${genderTitle}) ${fmt2(r.toiletries)})=${fmt2(calc.mealBudget)}`;
+        const formulaLine = `Meal Amount for the Month=${fmt2(r.ceiling)}-(Tiffin/Breakfast ${fmt2(r.tiffin)}+ DTH & Misc. Exp. ${fmt2(r.dthMisc)}+ Sanitation ${fmt2(r.sanitation)}+ Kitchen Mng. ${fmt2(r.kitchen)}+ Toiletries(${isBoys ? 'Boy' : 'Girl'}) ${fmt2(r.toiletries)})=${fmt2(calc.mealBudget)}`;
 
         const rpp = rowsPerPage >= 999 ? Math.max(1, calc.rows.length) : Math.max(8, rowsPerPage || 20);
         const chunks = [];
@@ -2439,14 +2473,16 @@ const APK_WEEKLY_MENU_BASE = [
         if (!chunks.length) chunks.push([]);
         const totalPages = chunks.length;
 
+        const vth = (lines, w, h, rowspan) => `<th ${rowspan ? 'rowspan="2"' : ''} style="width:${w}px;padding:2px 1px !important;vertical-align:middle;text-align:center;background:#ffffff !important;">${svgVHeader(lines, Math.max(18, w - 2), h, 8.8)}</th>`;
+
         return chunks.map((chunk, idx) => {
           const isLast = idx === totalPages - 1;
           const rowsHtml = chunk.map(row => `
             <tr>
-              <td class="text-center">${row.sl}</td>
-              <td class="text-left font-medium whitespace-nowrap">${escapeHtml(row.name)}</td>
-              <td class="text-center">${escapeHtml(row.class)}</td>
-              <td class="text-center">${escapeHtml(row.caste)}</td>
+              <td class="text-center font-bold">${row.sl}</td>
+              <td class="text-left font-bold whitespace-nowrap" style="padding-left:5px !important;">${escapeHtml(row.name)}</td>
+              <td class="text-center font-bold">${escapeHtml(row.class)}</td>
+              <td class="text-center font-bold">${escapeHtml(row.caste)}</td>
               <td class="text-center">${row.days}</td>
               <td class="text-right">${fmt2(row.meals)}</td>
               <td class="text-right">${row.active ? fmt2(calc.ratePerMeal) : '0.00'}</td>
@@ -2463,23 +2499,29 @@ const APK_WEEKLY_MENU_BASE = [
 
           const t = calc.totals;
           const totalRowHtml = isLast ? `
-            <tr class="font-bold" style="background:#f1f5f9;">
-              <td></td><td class="text-left">TOTAL</td><td></td><td></td>
-              <td class="text-center">${t.days}</td><td class="text-right">${t.meals}</td><td></td><td></td>
-              <td class="text-right">${fmt2(t.mealPrice)}</td><td class="text-right">${fmt2(t.tiffinPrice)}</td>
-              <td class="text-right">${fmt2(t.dth)}</td><td class="text-right">${fmt2(t.san)}</td>
-              <td class="text-right">${fmt2(t.kit)}</td><td class="text-right">${fmt2(t.toil)}</td>
-              <td class="text-right">${fmt2(t.totalExp)}</td><td class="text-right">${fmt2(t.unspent)}</td>
+            <tr class="font-bold" style="background:#ffffff;">
+              <td colspan="4" class="text-center font-extrabold" style="font-size:10.5px !important;">TOTAL</td>
+              <td class="text-center font-bold">${t.days}</td>
+              <td class="text-right font-bold">${t.meals}</td>
+              <td></td><td></td>
+              <td class="text-right font-bold">${fmt2(t.mealPrice)}</td>
+              <td class="text-right font-bold">${fmt2(t.tiffinPrice)}</td>
+              <td class="text-right font-bold">${fmt2(t.dth)}</td>
+              <td class="text-right font-bold">${fmt2(t.san)}</td>
+              <td class="text-right font-bold">${fmt2(t.kit)}</td>
+              <td class="text-right font-bold">${fmt2(t.toil)}</td>
+              <td class="text-right font-extrabold">${fmt2(t.totalExp)}</td>
+              <td class="text-right font-extrabold">${fmt2(t.unspent)}</td>
             </tr>` : '';
 
           const footerHtml = isLast ? `
-            <div style="text-align:right;font-weight:700;font-size:9.5px;margin-top:6px;padding-right:2px;">${escapeHtml(numberToWords(t.totalExp))}</div>
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;font-size:9.5px;">
+            <div style="text-align:right;font-weight:800;font-size:10px;margin-top:4px;padding-right:4px;">${escapeHtml(numberToWords(t.totalExp))}</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;font-size:9.5px;">
               <div>
-                <div style="font-weight:700;">Memo No. ................................. / Dt. .................................</div>
-                <div style="margin-top:4px;padding-left:20px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
+                <div style="font-weight:800;">Memo No. ................................. / Dt. .................................</div>
+                <div style="margin-top:6px;padding-left:32px;font-weight:700;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
               </div>
-              <div style="text-align:center;font-weight:700;min-width:170px;">
+              <div style="text-align:center;font-weight:800;min-width:170px;line-height:1.3;">
                 <div>Headmaster</div><div>${escapeHtml(state.school.name)}</div><div>Dist.-${escapeHtml(state.school.district)}</div>
               </div>
             </div>` : '';
@@ -2487,53 +2529,51 @@ const APK_WEEKLY_MENU_BASE = [
           return `
             <div class="v6-pdf-page v7-pms-page">
               <div>
-              <div style="border:1.5px solid #000;margin-bottom:6px;">
-                <div style="text-align:center;font-weight:800;font-size:12px;padding:4px;border-bottom:1px solid #000;">
+                <div style="text-align:center;font-weight:800;font-size:13px;padding:2px 4px 3px;">
                   P.M.S. CALCULATION SHEET FOR ${genderUpper} BOARDERS OF ${escapeHtml(state.school.name.toUpperCase())}
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #000;font-size:10px;font-weight:700;">
-                  <div style="background:#d9ead3;padding:3px 10px;border-right:1px solid #000;min-width:130px;">${escapeHtml(mHeading)}</div>
-                  <div style="text-align:center;flex:1;padding:3px 6px;">${escapeHtml(state.school.address)}</div>
-                  <div style="background:#d9ead3;padding:3px 10px;border-left:1px solid #000;min-width:115px;text-align:right;">Days in Month:- ${calc.dim}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;border:1.5px solid #000;background:#d9ead3;font-size:11px;font-weight:800;">
+                  <div style="padding:3px 12px;border-right:1.5px solid #000;min-width:150px;text-align:center;">${escapeHtml(mHeading)}</div>
+                  <div style="text-align:center;flex:1;padding:3px 8px;">${escapeHtml(state.school.address)}</div>
+                  <div style="padding:3px 12px;border-left:1.5px solid #000;min-width:145px;text-align:center;">Days in Month:- ${calc.dim}</div>
                 </div>
-                <div style="text-align:center;font-size:8.4px;padding:3px 6px;line-height:1.3;">
-                  <div style="font-weight:700;">${escapeHtml(formulaLine)}</div>
+                <div style="text-align:center;font-size:8.5px;padding:3px 4px 4px;line-height:1.3;font-weight:700;">
+                  <div>${escapeHtml(formulaLine)}</div>
                   <div>${escapeHtml(state.school.resolution)}</div>
                 </div>
-              </div>
-              <table class="official-print-table tabular-nums">
-                <thead>
-                  <tr>
-                    <th rowspan="2" style="width:24px;">Sl.<br/>No.</th>
-                    <th rowspan="2" style="min-width:125px;">Name of the<br/>Boarders</th>
-                    <th rowspan="2" style="width:30px;">Class</th>
-                    <th rowspan="2" style="width:32px;">Caste</th>
-                    <th rowspan="2" style="width:38px;">Days<br/>Present</th>
-                    <th rowspan="2" style="width:42px;">Meals<br/>Cons.</th>
-                    <th rowspan="2" style="width:40px;">Rate /<br/>Meal</th>
-                    <th rowspan="2" style="width:40px;">Rate /<br/>Tiffin</th>
-                    <th colspan="6" class="text-center font-bold">VARIOUS EXPENDITURE FOR THE MONTH (₹)</th>
-                    <th rowspan="2" style="width:58px;">Total Exp.<br/>Incurred</th>
-                    <th rowspan="2" style="width:52px;">Unspent<br/>Amount</th>
-                  </tr>
-                  <tr>
-                    <th style="width:48px;">Meal<br/>Price</th>
-                    <th style="width:44px;">Tiffin<br/>Price</th>
-                    <th style="width:44px;">DTH &amp;<br/>Misc.</th>
-                    <th style="width:44px;">Sanit.</th>
-                    <th style="width:44px;">Kitchen<br/>Mng.</th>
-                    <th style="width:48px;">Toiletries<br/>(${genderTitle})</th>
-                  </tr>
-                  <tr style="font-size:8px;font-weight:700;text-align:center;background:#fff;">
-                    ${Array.from({length:16}, (_,n)=>`<td>${n+1}</td>`).join('')}
-                  </tr>
-                </thead>
-                <tbody>${rowsHtml}${totalRowHtml}</tbody>
-              </table>
+                <table class="official-print-table tabular-nums" style="border:1.5px solid #000;">
+                  <thead>
+                    <tr>
+                      <th rowspan="2" style="width:26px;font-weight:800;background:#fff !important;">Sl.<br/>No.</th>
+                      <th rowspan="2" style="min-width:138px;font-weight:800;font-size:10px !important;background:#fff !important;">Name of the<br/>Boarders</th>
+                      ${vth(['Class'], 24, 78, true)}
+                      ${vth(['Caste'], 24, 78, true)}
+                      ${vth(['No. of days', 'Present'], 34, 78, true)}
+                      ${vth(['No. of Meals', 'Consumed'], 40, 78, true)}
+                      ${vth(['Rate Per Meal'], 36, 78, true)}
+                      ${vth(['Rate Per Tiffin', 'Per Day'], 36, 78, true)}
+                      <th colspan="6" style="font-weight:800;font-size:10px !important;padding:3px 2px !important;background:#fff !important;">VARIOUS EXPENDITURE FOR THE MONTH</th>
+                      <th rowspan="2" style="width:66px;font-weight:800;font-size:8px !important;line-height:1.2;background:#fff !important;">TOTAL<br/>EXPENDITURE<br/>INCURRED<br/>DURING THE<br/>MONTH</th>
+                      <th rowspan="2" style="width:54px;font-weight:800;font-size:8.5px !important;line-height:1.2;background:#fff !important;">Unspent<br/>Amount</th>
+                    </tr>
+                    <tr>
+                      ${vth(['MEAL PRICE'], 54, 62, false)}
+                      ${vth(['TIFFIN PRICE'], 48, 62, false)}
+                      ${vth(['DTH & MISC.'], 44, 62, false)}
+                      ${vth(['SANITATION'], 44, 62, false)}
+                      ${vth(['KITCHEN', 'MANAGEMENT'], 44, 62, false)}
+                      ${vth(['TOILETRIES', `ETC.(${genderCap})`], 48, 62, false)}
+                    </tr>
+                    <tr style="font-size:8.5px;font-weight:700;text-align:center;background:#fff;">
+                      ${Array.from({length:16}, (_,n)=>`<td style="padding:1.5px 2px !important;">${n+1}</td>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}${totalRowHtml}</tbody>
+                </table>
               </div>
               <div>
-              ${footerHtml}
-              <div style="text-align:center;font-size:9.5px;color:#334155;margin-top:6px;">Page ${idx+1} of ${totalPages}</div>
+                ${footerHtml}
+                <div style="text-align:center;font-size:8.5px;color:#334155;margin-top:6px;">Page ${idx+1} of ${totalPages}</div>
               </div>
             </div>`;
         }).join('');
@@ -2542,48 +2582,98 @@ const APK_WEEKLY_MENU_BASE = [
       function buildAbstractPageHtml(calc) {
         const isBoys = state.hostelType === 'boys';
         const genderUpper = isBoys ? 'BOYS' : 'GIRLS';
+        const genderTitle = isBoys ? 'Boy' : 'Girl';
+        const r = state.rates;
+        const mHeading = formatMonthHeading(state.month);
         const mUpper = formatMonthUpper(state.month);
-        const row = (lbl, g, bold) => `
-          <tr style="${bold ? 'font-weight:700;background:#f1f5f9;' : ''}">
-            <td class="text-left">${lbl}</td><td class="text-center">${g.boarders}</td><td class="text-center">${g.active}</td>
-            <td class="text-center">${g.days}</td><td class="text-center">${g.meals}</td>
-            <td class="text-right">${fmt2(g.mealPrice)}</td><td class="text-right">${fmt2(g.tiffinPrice)}</td>
-            <td class="text-right">${fmt2(g.dth)}</td><td class="text-right">${fmt2(g.san)}</td>
-            <td class="text-right">${fmt2(g.kit)}</td><td class="text-right">${fmt2(g.toil)}</td>
-            <td class="text-right font-bold">${fmt2(g.totalExp)}</td><td class="text-right font-bold">${fmt2(g.unspent)}</td>
-          </tr>`;
+        const formulaLine = `Meal Amount for the Month=${fmt2(r.ceiling)}-(Tiffin/Breakfast ${fmt2(r.tiffin)}+ DTH & Misc. Exp. ${fmt2(r.dthMisc)}+ Sanitation ${fmt2(r.sanitation)}+ Kitchen Mng. ${fmt2(r.kitchen)}+ Toiletries(${genderTitle}) ${fmt2(r.toiletries)})=${fmt2(calc.mealBudget)}`;
+        const vth = (lines, w, h, rowspan) => `<th ${rowspan ? 'rowspan="2"' : ''} style="width:${w}px;padding:3px 2px !important;vertical-align:middle;text-align:center;background:#ffffff !important;">${svgVHeader(lines, Math.max(22, w - 2), h, 10)}</th>`;
+
+        const rowCells = (lbl, g, bold) => `
+          <td class="text-center ${bold ? 'font-extrabold' : 'font-bold'}">${lbl}</td>
+          <td class="text-center ${bold ? 'font-extrabold' : 'font-bold'}">${g.boarders}</td>
+          <td class="text-center ${bold ? 'font-extrabold' : 'font-bold'}">${g.active}</td>
+          <td class="text-center ${bold ? 'font-extrabold' : 'font-bold'}">${g.days}</td>
+          <td class="text-center ${bold ? 'font-extrabold' : 'font-bold'}">${g.meals}</td>
+          <td class="text-right ${bold ? 'font-extrabold' : ''}">${fmt2(g.mealPrice)}</td>
+          <td class="text-right ${bold ? 'font-extrabold' : ''}">${fmt2(g.tiffinPrice)}</td>
+          <td class="text-right ${bold ? 'font-extrabold' : ''}">${fmt2(g.dth)}</td>
+          <td class="text-right ${bold ? 'font-extrabold' : ''}">${fmt2(g.san)}</td>
+          <td class="text-right ${bold ? 'font-extrabold' : ''}">${fmt2(g.kit)}</td>
+          <td class="text-right ${bold ? 'font-extrabold' : ''}">${fmt2(g.toil)}</td>
+          <td class="text-right font-extrabold">${fmt2(g.totalExp)}</td>
+          <td class="text-right font-extrabold">${fmt2(g.unspent)}</td>`;
+
         return `
           <div class="v6-pdf-page v7-abstract-page">
             <div>
-              <div style="border:1.5px solid #000;text-align:center;padding:10px 8px;margin-bottom:16px;background:#d9ead3;">
+              <div style="text-align:center;margin-bottom:10px;">
                 <div style="font-weight:800;font-size:15px;">ABSTRACT OF P.M.S. CALCULATION OF ST/SC ${genderUpper} BOARDERS FOR ${escapeHtml(mUpper)}</div>
-                <div style="font-size:12px;font-weight:700;margin-top:4px;">${escapeHtml(state.school.name.toUpperCase())}, ${escapeHtml(state.school.address)}</div>
-                <div style="font-size:10px;margin-top:4px;">${escapeHtml(state.school.resolution)}</div>
+                <div style="font-size:12.5px;font-weight:800;margin-top:3px;">${escapeHtml(state.school.name.toUpperCase())}, ${escapeHtml(state.school.address)}</div>
+                <div style="font-size:9.5px;font-weight:700;margin-top:4px;">${escapeHtml(formulaLine)}</div>
+                <div style="font-size:9px;font-weight:700;margin-top:2px;">${escapeHtml(state.school.resolution)}</div>
               </div>
-              <table class="official-print-table tabular-nums">
+              <table class="official-print-table tabular-nums" style="border:1.5px solid #000;">
                 <thead>
-                  <tr style="background:#f1f5f9;">
-                    <th class="text-left">Category</th><th>Total</th><th>Active</th><th>Days</th><th>Meals</th>
-                    <th>Meal (₹)</th><th>Tiffin (₹)</th><th>DTH/Misc</th><th>Sanit.</th><th>Kitchen</th><th>Toil.</th>
-                    <th>Total Exp. (₹)</th><th>Unspent (₹)</th>
+                  <tr>
+                    ${vth(['Month'], 38, 105, true)}
+                    <th rowspan="2" style="width:92px;font-weight:800;font-size:11px !important;background:#fff !important;">Category</th>
+                    ${vth(['No. of', 'Boarders'], 46, 105, true)}
+                    ${vth(['No. of', 'Beneficiaries'], 48, 105, true)}
+                    ${vth(['No. of days', 'Present'], 48, 105, true)}
+                    ${vth(['No. of Meals', 'Consumed'], 52, 105, true)}
+                    <th colspan="6" style="font-weight:800;font-size:11px !important;padding:5px 4px !important;background:#fff !important;">Various Expenditure For The Month</th>
+                    <th rowspan="2" style="width:80px;font-weight:800;font-size:9.5px !important;line-height:1.25;background:#fff !important;">Total<br/>Expenditure<br/>Incurred<br/>During The<br/>Month</th>
+                    <th rowspan="2" style="width:72px;font-weight:800;font-size:10px !important;line-height:1.25;background:#fff !important;">Unspent<br/>Amount</th>
+                  </tr>
+                  <tr>
+                    ${vth(['Meal Price'], 66, 86, false)}
+                    ${vth(['Tiffin Price'], 62, 86, false)}
+                    ${vth(['DTH & Misc.'], 56, 86, false)}
+                    ${vth(['Sanitation'], 56, 86, false)}
+                    ${vth(['Kitchen', 'Management'], 56, 86, false)}
+                    ${vth(['Toiletries', `Etc.(${genderTitle})`], 62, 86, false)}
+                  </tr>
+                  <tr style="font-size:9.5px;font-weight:700;text-align:center;background:#fff;">
+                    ${Array.from({length:14}, (_,n)=>`<td style="padding:2px !important;">${n+1}</td>`).join('')}
                   </tr>
                 </thead>
                 <tbody>
-                  ${row(`ST ${genderUpper}`, calc.stSum)}
-                  ${row(`SC ${genderUpper}`, calc.scSum)}
-                  ${row('GRAND TOTAL', calc.totals, true)}
+                  <tr>
+                    <td rowspan="2" style="text-align:center;vertical-align:middle;padding:2px !important;">${svgVHeader([mHeading], 26, 78, 11)}</td>
+                    ${rowCells(`ST ${genderUpper}`, calc.stSum, false)}
+                  </tr>
+                  <tr>
+                    ${rowCells(`SC ${genderUpper}`, calc.scSum, false)}
+                  </tr>
+                  <tr style="background:#f8fafc;">
+                    <td class="text-center font-extrabold">TOTAL</td>
+                    <td class="text-center font-extrabold"></td>
+                    <td class="text-center font-extrabold">${calc.totals.boarders}</td>
+                    <td class="text-center font-extrabold">${calc.totals.active}</td>
+                    <td class="text-center font-extrabold">${calc.totals.days}</td>
+                    <td class="text-center font-extrabold">${calc.totals.meals}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.mealPrice)}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.tiffinPrice)}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.dth)}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.san)}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.kit)}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.toil)}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.totalExp)}</td>
+                    <td class="text-right font-extrabold">${fmt2(calc.totals.unspent)}</td>
+                  </tr>
                 </tbody>
               </table>
-              <div style="margin-top:16px;font-weight:700;font-size:12.5px;text-align:center;border:1px solid #000;padding:8px;background:#ecfdf5;">
+              <div style="margin-top:14px;font-weight:800;font-size:12px;text-align:right;padding-right:6px;">
                 ${escapeHtml(numberToWords(calc.totals.totalExp))}
               </div>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;font-size:11.5px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:44px;font-size:11.5px;">
               <div>
-                <div style="font-weight:700;">Memo No. ................................. / Dt. .................................</div>
-                <div style="margin-top:6px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
+                <div style="font-weight:800;">Memo No. ................................. / Dt. .................................</div>
+                <div style="margin-top:6px;font-weight:700;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
               </div>
-              <div style="text-align:center;font-weight:700;min-width:200px;">
+              <div style="text-align:center;font-weight:800;min-width:190px;line-height:1.35;">
                 <div>Headmaster</div><div>${escapeHtml(state.school.name)}</div><div>Dist.-${escapeHtml(state.school.district)}</div>
               </div>
             </div>
@@ -2746,7 +2836,7 @@ const APK_WEEKLY_MENU_BASE = [
         const genderTitle = state.hostelType === 'boys' ? 'Boy' : 'Girl';
         const mHeading = formatMonthHeading(state.month);
         const compact = cfg.layout === '1-page';
-        const splitAt = 37;
+        const splitAt = 36;
         const chunks = !compact && b.foodList.length > splitAt ? [b.foodList.slice(0, splitAt), b.foodList.slice(splitAt)] : [b.foodList];
 
         return chunks.map((chunk, idx) => {
