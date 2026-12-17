@@ -11,7 +11,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="pms-sync.js?v=6"></script>
+  <script src="pms-sync.js?v=7"></script>
   <style>
     :root {
       --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -60,492 +60,569 @@
       color: #ffffff !important;
       border-color: #0f766e !important;
     }
-    .print-only { display: none; }
+
+    /* Official Government Print / PDF Portal Styles (1:1 APK Parity) */
+    .print-vtext {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      display: inline-block;
+      line-height: 1.1;
+    }
+    .official-print-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5px;
+      color: #000;
+    }
+    .official-print-table th,
+    .official-print-table td {
+      border: 1px solid #000 !important;
+      padding: 2px 3px !important;
+    }
+    #official-print-portal { display: none; }
+
     @media print {
-      @page { size: A4 landscape; margin: 8mm; }
-      body { background: #fff !important; padding-bottom: 0 !important; font-size: 10px !important; }
-      .no-print { display: none !important; }
-      .print-only { display: block !important; }
-      .main-tab-panel:not(.active-main) { display: none !important; }
-      .overflow-x-auto { overflow: visible !important; }
-      .sheet-table { width: 100% !important; border-collapse: collapse !important; }
-      .sheet-table th, .sheet-table td { border: 1px solid #334155 !important; padding: 3px 4px !important; font-size: 9px !important; }
-      .input-cell { border: none !important; background: transparent !important; padding: 0 !important; }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print,
+      body.portal-printing #app-shell {
+        display: none !important;
+      }
+      body.portal-printing #official-print-portal {
+        display: block !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-page-break {
+        page-break-after: always;
+        break-after: page;
+      }
+      tr { page-break-inside: avoid; }
+      thead { display: table-header-group; }
     }
   </style>
+  <style id="dynamicPageOrientation">@page { size: A4 landscape; margin: 7mm; }</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- APK-Style Dark Teal Top Header -->
-  <header class="no-print sticky top-0 z-30 bg-[#0d5c4d] text-white shadow-md">
-    <div class="max-w-6xl mx-auto px-3 py-2.5 space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button id="btnOpenSettings" type="button" title="Settings, Rates & Backup"
-            class="asst-only w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0 transition">
-            <i data-lucide="menu" class="w-5 h-5"></i>
-          </button>
-          <div class="min-w-0">
-            <h1 id="hdrSchoolName" class="text-sm sm:text-base font-bold leading-tight truncate">Kendua Ashram School</h1>
-            <p class="text-[11px] text-emerald-100/90 truncate">Govt. of Odisha PMS</p>
-          </div>
-        </div>
+  <!-- Official Print Portal (Populated Dynamically Before window.print()) -->
+  <div id="official-print-portal"></div>
 
-        <button type="button" onclick="pmsLogout()"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold shrink-0 transition">
-          <i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-200"></i>
-          <span id="roleBadgeText">Asst. Supdt &bull; KENDUA</span>
-        </button>
-      </div>
+  <!-- Main Interactive App Shell -->
+  <div id="app-shell" class="min-h-screen flex flex-col">
 
-      <!-- Month Picker, Check Sync & Today's Menu Row -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/20 px-2.5 py-1 rounded-full">
-          <input id="monthPicker" type="month" value="2026-12"
-            class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer [color-scheme:dark]" />
-          <span id="daysInMonthBadge" class="text-[11px] font-bold bg-emerald-400/25 text-emerald-100 px-1.5 py-0.5 rounded-full">31d</span>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <button id="btnCheckSyncTop" type="button" title="Verify Cloud Sync vs APK"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Check Sync</span>
-          </button>
-          <button id="btnTodaysMenu" type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold shadow transition">
-            <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
-            <span>Today's Menu</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Month Locked Banner -->
-  <div id="monthLockedBanner" class="no-print hidden bg-amber-100 border-b border-amber-300 text-amber-900 text-xs font-bold text-center py-1.5 px-3">
-    This month is LOCKED by Assistant Superintendent. Unlock in Settings to edit.
-  </div>
-
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 py-3 space-y-3">
-
-    <!-- ==================== TAB 1: PMS & ATTENDANCE ==================== -->
-    <section id="main-pms" class="main-tab-panel active-main space-y-3">
-
-      <!-- TOP CARD: Matron Past-Day Attendance Permissions Banner (Asst. Supdt Only) -->
-      <div id="asstPermissionsBanner" class="asst-only no-print hidden rounded-2xl bg-amber-50 border border-amber-200 shadow-sm p-3.5 space-y-2.5">
-        <div class="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-          <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700 shrink-0"></i>
-          <span>Matron Past-Day Attendance Permissions (<span id="asstPermCount">0</span>)</span>
-        </div>
-        <div id="asstPermList" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- PERSISTENT 5-CARD KPI GRID (Asst. Supdt Only, Matches APK Layout) -->
-      <div class="fin-kpi asst-only no-print grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
-          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Active Boarders</div>
-          <div class="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
-            <span id="kpiActive">32</span> <span class="text-xs font-semibold text-slate-400">/ <span id="kpiTotal">35</span></span>
-          </div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
-          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Meals / Days</div>
-          <div class="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
-            <span id="kpiMeals">960</span> <span class="text-xs font-semibold text-slate-500">(<span id="kpiDays">480</span>d)</span>
-          </div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
-          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Meal / Tiffin Rate</div>
-          <div class="mt-1 text-lg font-extrabold text-teal-700 tabular-nums">
-            <span id="kpiMealRate">₹20.10</span> <span class="text-xs font-semibold text-slate-400">/ <span id="kpiTiffinRate">₹6.77</span></span>
-          </div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
-          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Total Expenditure</div>
-          <div id="kpiTotalExp" class="mt-1 text-lg font-extrabold text-emerald-700 tabular-nums">₹0</div>
-        </div>
-        <div class="col-span-2 sm:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
-          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Unspent Balance</div>
-          <div id="kpiUnspent" class="mt-0.5 text-xl font-extrabold text-amber-700 tabular-nums">₹0</div>
-        </div>
-      </div>
-
-      <!-- Asst. Supdt Sub-Navigation & Auto-Calculate Toggle -->
-      <div class="asst-only no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-pms-sub="sheet" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition">
-            PMS Calculation Sheet
-          </button>
-          <button type="button" data-pms-sub="rollcall" class="pill-btn active px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition">
-            Daily Roll Call
-          </button>
-          <button type="button" data-pms-sub="register" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition">
-            Monthly Register (1–31)
-          </button>
-        </div>
-
-        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs font-semibold text-emerald-900 cursor-pointer select-none">
-          <input id="chkAutoCalcDays" type="checkbox" class="w-4 h-4 accent-teal-700 rounded" />
-          <span>Auto-Calculate Days from Daily Attendance</span>
-        </label>
-      </div>
-
-      <!-- SUB-TAB 1A: DAILY ROLL CALL -->
-      <div id="sub-rollcall" class="pms-sub-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-        <div class="print-only text-center border-b pb-2 mb-2">
-          <h2 id="rcPrintTitle" class="text-sm font-bold uppercase">DAILY HOSTEL ATTENDANCE ROLL CALL</h2>
-          <p id="rcPrintSub" class="text-xs"></p>
-        </div>
-
-        <!-- Date Stepper & Present Counter -->
-        <div class="no-print flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="btnRcPrev" type="button" class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&lt;</button>
-            <input id="rcDateInput" type="date" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600" />
-            <button id="btnRcNext" type="button" class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&gt;</button>
-          </div>
-          <div class="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold tabular-nums">
-            Present: <span id="rcPresentCount">0</span> / <span id="rcTotalCount">35</span>
-          </div>
-        </div>
-
-        <!-- Matron Past-Date Lock Banner -->
-        <div id="matronLockBanner" class="no-print hidden rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-2.5">
-          <div class="flex items-start gap-2.5 text-xs text-amber-950 font-semibold">
-            <i data-lucide="lock" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
-            <span id="matronLockText">Past date is locked. You need Asst. Supdt permission to edit it.</span>
-          </div>
-          <button id="btnRequestPermission" type="button"
-            class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
-            Request Asst. Supdt Permission
-          </button>
-        </div>
-
-        <!-- Action Buttons Row -->
-        <div id="rcActionRow" class="no-print flex flex-wrap items-center gap-2">
-          <button id="btnRcMarkAll" type="button" class="px-3.5 py-2 rounded-full bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold shadow-sm">Mark All Present</button>
-          <button id="btnRcClearDay" type="button" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold">Clear Day</button>
-          <button id="btnRcCopyPrev" type="button" class="px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">Copy Day 1</button>
-          <button id="btnAllowMatronEdit" type="button" class="asst-only px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">Allow Matron Edit</button>
-          <button id="btnRcSaveSync" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
-            <i data-lucide="send" class="w-3.5 h-3.5"></i>
-            <span>Save &amp; Sync</span>
-          </button>
-        </div>
-
-        <!-- Search & Class Filter -->
-        <div class="no-print flex flex-wrap items-center gap-2">
-          <input id="rcSearch" type="text" placeholder="Search boarder..." class="flex-1 min-w-[160px] px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-600" />
-          <select id="rcFilterClass" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <option value="ALL">All Classes</option>
-            <option>I</option><option>II</option><option>III</option><option>IV</option>
-            <option>V</option><option>VI</option><option>VII</option><option>VIII</option>
-          </select>
-        </div>
-
-        <!-- Boarder P/A Cards -->
-        <div id="rcCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
-      </div>
-
-      <!-- SUB-TAB 1B: PMS CALCULATION SHEET (Asst. Supdt) -->
-      <div id="sub-sheet" class="pms-sub-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-        <div class="text-center border-b border-slate-200 pb-2 space-y-0.5">
-          <h2 id="pmsSheetTitle" class="text-xs sm:text-sm font-bold uppercase text-slate-900">P.M.S. CALCULATION SHEET</h2>
-          <p id="pmsSheetSub" class="text-[11px] font-semibold text-slate-600"></p>
-          <p id="pmsFormulaLine" class="text-[10px] text-slate-500"></p>
-        </div>
-
-        <!-- PMS Sheet Toolbar -->
-        <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="pmsSearch" type="text" placeholder="Search boarder..." class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg w-36" />
-            <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1">
-              <span class="text-[11px] text-slate-600">Bulk days:</span>
-              <input id="bulkDaysInput" type="number" min="0" max="31" value="15" class="w-12 text-xs font-bold text-center border border-slate-200 rounded py-0.5" />
-              <button id="btnApplyBulkDays" type="button" class="text-[11px] font-bold text-teal-700 hover:bg-teal-50 px-2 py-0.5 rounded">Apply to Active</button>
+    <!-- APK-Style Dark Teal Top Header -->
+    <header class="no-print sticky top-0 z-30 bg-[#0d5c4d] text-white shadow-md">
+      <div class="max-w-6xl mx-auto px-3 py-2.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button id="btnOpenSettings" type="button" title="Settings, Rates & Backup"
+              class="asst-only w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0 transition">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="min-w-0">
+              <h1 id="hdrSchoolName" class="text-sm sm:text-base font-bold leading-tight truncate">Kendua Ashram School</h1>
+              <p class="text-[11px] text-emerald-100/90 truncate">Govt. of Odisha PMS</p>
             </div>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button id="btnAddBoarder" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">+ Add Boarder</button>
-            <button id="btnPrintPms" type="button" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold">Print</button>
-          </div>
+
+          <button type="button" onclick="pmsLogout()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold shrink-0 transition">
+            <i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-200"></i>
+            <span id="roleBadgeText">Asst. Supdt &bull; KENDUA</span>
+          </button>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="sheet-table w-full border-collapse tabular-nums">
-            <thead>
-              <tr>
-                <th rowspan="2" class="text-center">Sl.</th>
-                <th rowspan="2" class="min-w-[140px]">Name of Boarder</th>
-                <th rowspan="2" class="text-center">Cls</th>
-                <th rowspan="2" class="text-center">Caste</th>
-                <th rowspan="2" class="text-center w-20">Days Present</th>
-                <th rowspan="2" class="text-center">Meals</th>
-                <th rowspan="2" class="text-right">Rate/M</th>
-                <th rowspan="2" class="text-right">Rate/T</th>
-                <th colspan="6" class="text-center bg-teal-50 text-teal-900">Expenditure (₹)</th>
-                <th rowspan="2" class="text-right bg-emerald-50 text-emerald-900">Total Exp.</th>
-                <th rowspan="2" class="text-right bg-amber-50 text-amber-900">Unspent</th>
-                <th rowspan="2" class="no-print text-center">Del</th>
-              </tr>
-              <tr>
-                <th class="text-right">Meal</th>
-                <th class="text-right">Tiffin</th>
-                <th class="text-right">DTH/Misc</th>
-                <th class="text-right">Sanit.</th>
-                <th class="text-right">Kitchen</th>
-                <th class="text-right">Toil.</th>
-              </tr>
-            </thead>
-            <tbody id="pmsTableBody"></tbody>
-            <tfoot id="pmsTableFoot"></tfoot>
-          </table>
-        </div>
-        <div id="pmsWordsBox" class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 text-center"></div>
-      </div>
-
-      <!-- SUB-TAB 1C: MONTHLY REGISTER (1–31) -->
-      <div id="sub-register" class="pms-sub-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+        <!-- Month Picker, Check Sync (Asst. Supdt Only) & Today's Menu Row -->
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Monthly Attendance Register (1–31)</h2>
-            <p class="text-xs text-slate-500">Tap any cell to toggle Present (P) / Absent (A) directly.</p>
+          <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/20 px-2.5 py-1 rounded-full">
+            <input id="monthPicker" type="month" value="2026-12"
+              class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer [color-scheme:dark]" />
+            <span id="daysInMonthBadge" class="text-[11px] font-bold bg-emerald-400/25 text-emerald-100 px-1.5 py-0.5 rounded-full">31d</span>
           </div>
-          <button type="button" onclick="window.print()" class="no-print px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold">Print Register</button>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="sheet-table w-full border-collapse tabular-nums text-center">
-            <thead id="regHead"></thead>
-            <tbody id="regBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
 
-    <!-- ==================== TAB 2: VOUCHERS & ABSTRACT ==================== -->
-    <section id="main-vouchers" class="main-tab-panel hidden asst-only space-y-3">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-        <div class="text-center space-y-0.5">
-          <h2 id="absTitle" class="text-sm font-bold uppercase text-slate-900">ABSTRACT OF P.M.S. CALCULATION</h2>
-          <p id="absSub" class="text-xs text-slate-600"></p>
-        </div>
-        <div class="no-print flex flex-wrap items-center gap-2">
-          <button id="btnPrintAbstract" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-bold">Print Abstract</button>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="sheet-table w-full border-collapse tabular-nums">
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th class="text-center">Boarders</th>
-                <th class="text-center">Active</th>
-                <th class="text-center">Days</th>
-                <th class="text-center">Meals</th>
-                <th class="text-right">Meal</th>
-                <th class="text-right">Tiffin</th>
-                <th class="text-right">Non-Food</th>
-                <th class="text-right bg-emerald-50">Total Exp.</th>
-                <th class="text-right bg-amber-50">Unspent</th>
-              </tr>
-            </thead>
-            <tbody id="absTableBody"></tbody>
-          </table>
-        </div>
-        <div id="absWordsBox" class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 text-center"></div>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-slate-900">Expenditure Reconciliation</h3>
-            <p id="expndSubText" class="text-xs text-slate-500">Auto-synced with active beneficiaries from PMS Sheet.</p>
+          <div class="flex items-center gap-1.5">
+            <!-- Fix #3: Hidden for Matron via asst-only -->
+            <button id="btnCheckSyncTop" type="button" title="Verify Cloud Sync vs APK"
+              class="asst-only inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Check Sync</span>
+            </button>
+            <button id="btnTodaysMenu" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold shadow transition">
+              <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+              <span>Today's Menu</span>
+            </button>
           </div>
-          <button id="btnAddDeduction" type="button" class="no-print px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add Deduction</button>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="sheet-table w-full border-collapse tabular-nums">
-            <thead>
-              <tr>
-                <th class="text-left">Expenditure Head</th>
-                <th class="text-center w-24">Qty / Std</th>
-                <th class="text-center w-24">Rate (₹)</th>
-                <th class="text-right w-24">Amount (₹)</th>
-                <th class="no-print text-center w-10">Del</th>
-              </tr>
-            </thead>
-            <tbody id="expndBody"></tbody>
-          </table>
         </div>
       </div>
+    </header>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-        <div class="space-y-1">
+    <!-- Month Locked Banner -->
+    <div id="monthLockedBanner" class="no-print hidden bg-amber-100 border-b border-amber-300 text-amber-900 text-xs font-bold text-center py-1.5 px-3">
+      This month is LOCKED by Assistant Superintendent. Unlock in Settings to edit.
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 py-3 space-y-3">
+
+      <!-- ==================== TAB 1: PMS & ATTENDANCE ==================== -->
+      <section id="main-pms" class="main-tab-panel active-main space-y-3">
+
+        <!-- TOP CARD: Matron Past-Day Attendance Permissions Banner (Asst. Supdt Only) -->
+        <div id="asstPermissionsBanner" class="asst-only no-print hidden rounded-2xl bg-amber-50 border border-amber-200 shadow-sm p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2 text-xs font-extrabold text-amber-950">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700 shrink-0"></i>
+            <span>Matron Past-Day Attendance Permissions (<span id="asstPermCount">0</span>)</span>
+          </div>
+          <div id="asstPermList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- PERSISTENT 5-CARD KPI GRID (Asst. Supdt Only) -->
+        <div class="fin-kpi asst-only no-print grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Active Boarders</div>
+            <div class="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
+              <span id="kpiActive">32</span> <span class="text-xs font-semibold text-slate-400">/ <span id="kpiTotal">35</span></span>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Meals / Days</div>
+            <div class="mt-1 text-lg font-extrabold text-slate-900 tabular-nums">
+              <span id="kpiMeals">960</span> <span class="text-xs font-semibold text-slate-500">(<span id="kpiDays">480</span>d)</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Meal / Tiffin Rate</div>
+            <div class="mt-1 text-lg font-extrabold text-teal-700 tabular-nums">
+              <span id="kpiMealRate">₹20.10</span> <span class="text-xs font-semibold text-slate-400">/ <span id="kpiTiffinRate">₹6.77</span></span>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Total Expenditure</div>
+            <div id="kpiTotalExp" class="mt-1 text-lg font-extrabold text-emerald-700 tabular-nums">₹0</div>
+          </div>
+          <div class="col-span-2 sm:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Unspent Balance</div>
+            <div id="kpiUnspent" class="mt-0.5 text-xl font-extrabold text-amber-700 tabular-nums">₹0</div>
+          </div>
+        </div>
+
+        <!-- Asst. Supdt Sub-Navigation & Auto-Calculate Toggle -->
+        <div class="asst-only no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-pms-sub="sheet" class="pill-btn active px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition">
+              PMS Calculation Sheet
+            </button>
+            <button type="button" data-pms-sub="rollcall" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition">
+              Daily Roll Call
+            </button>
+            <button type="button" data-pms-sub="register" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 transition">
+              Monthly Register (1–31)
+            </button>
+          </div>
+
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs font-semibold text-emerald-900 cursor-pointer select-none">
+            <input id="chkAutoCalcDays" type="checkbox" class="w-4 h-4 accent-teal-700 rounded" />
+            <span>Auto-Calculate Days from Daily Attendance</span>
+          </label>
+        </div>
+
+        <!-- SUB-TAB 1B: PMS CALCULATION SHEET (Asst. Supdt Default — Fix #6) -->
+        <div id="sub-sheet" class="pms-sub-panel asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+          <div class="text-center border-b border-slate-200 pb-2 space-y-0.5">
+            <h2 id="pmsSheetTitle" class="text-xs sm:text-sm font-bold uppercase text-slate-900">P.M.S. CALCULATION SHEET</h2>
+            <p id="pmsSheetSub" class="text-[11px] font-semibold text-slate-600"></p>
+            <p id="pmsFormulaLine" class="text-[10px] text-slate-500"></p>
+          </div>
+
+          <!-- PMS Sheet Toolbar -->
+          <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="pmsSearch" type="text" placeholder="Search boarder..." class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg w-36" />
+              <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1">
+                <span class="text-[11px] text-slate-600">Bulk days:</span>
+                <input id="bulkDaysInput" type="number" min="0" max="31" value="15" class="w-12 text-xs font-bold text-center border border-slate-200 rounded py-0.5" />
+                <button id="btnApplyBulkDays" type="button" class="text-[11px] font-bold text-teal-700 hover:bg-teal-50 px-2 py-0.5 rounded">Apply to Active</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnAddBoarder" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">+ Add Boarder</button>
+              <button id="btnPrintPms" type="button" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">Print PMS PDF</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="sheet-table w-full border-collapse tabular-nums">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="text-center">Sl.</th>
+                  <th rowspan="2" class="min-w-[140px]">Name of Boarder</th>
+                  <th rowspan="2" class="text-center">Cls</th>
+                  <th rowspan="2" class="text-center">Caste</th>
+                  <th rowspan="2" class="text-center w-20">Days Present</th>
+                  <th rowspan="2" class="text-center">Meals</th>
+                  <th rowspan="2" class="text-right">Rate/M</th>
+                  <th rowspan="2" class="text-right">Rate/T</th>
+                  <th colspan="6" class="text-center bg-teal-50 text-teal-900">Expenditure (₹)</th>
+                  <th rowspan="2" class="text-right bg-emerald-50 text-emerald-900">Total Exp.</th>
+                  <th rowspan="2" class="text-right bg-amber-50 text-amber-900">Unspent</th>
+                  <th rowspan="2" class="no-print text-center">Del</th>
+                </tr>
+                <tr>
+                  <th class="text-right">Meal</th>
+                  <th class="text-right">Tiffin</th>
+                  <th class="text-right">DTH/Misc</th>
+                  <th class="text-right">Sanit.</th>
+                  <th class="text-right">Kitchen</th>
+                  <th class="text-right">Toil.</th>
+                </tr>
+              </thead>
+              <tbody id="pmsTableBody"></tbody>
+              <tfoot id="pmsTableFoot"></tfoot>
+            </table>
+          </div>
+          <div id="pmsWordsBox" class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 text-center"></div>
+        </div>
+
+        <!-- SUB-TAB 1A: DAILY ROLL CALL -->
+        <div id="sub-rollcall" class="pms-sub-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+          <!-- Date Stepper & Present Counter -->
+          <div class="no-print flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="btnRcPrev" type="button" class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&lt;</button>
+              <input id="rcDateInput" type="date" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              <button id="btnRcNext" type="button" class="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700">&gt;</button>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold tabular-nums">
+              Present: <span id="rcPresentCount">0</span> / <span id="rcTotalCount">35</span>
+            </div>
+          </div>
+
+          <!-- Matron Past-Date Lock Banner -->
+          <div id="matronLockBanner" class="no-print hidden rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-2.5">
+            <div class="flex items-start gap-2.5 text-xs text-amber-950 font-semibold">
+              <i data-lucide="lock" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
+              <span id="matronLockText">Past date is locked. You need Asst. Supdt permission to edit it.</span>
+            </div>
+            <button id="btnRequestPermission" type="button"
+              class="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+              Request Asst. Supdt Permission
+            </button>
+          </div>
+
+          <!-- Matron Future-Date Strict Lock Banner (Fix #2) -->
+          <div id="matronFutureBanner" class="no-print hidden rounded-2xl bg-rose-50 border border-rose-200 p-3.5">
+            <div class="flex items-start gap-2.5 text-xs text-rose-900 font-semibold">
+              <i data-lucide="calendar-x" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+              <span>Future dates cannot be marked in advance. Please select Today's Date to mark attendance.</span>
+            </div>
+          </div>
+
+          <!-- Action Buttons Row -->
+          <div id="rcActionRow" class="no-print flex flex-wrap items-center gap-2">
+            <button id="btnRcMarkAll" type="button" class="px-3.5 py-2 rounded-full bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold shadow-sm">Mark All Present</button>
+            <button id="btnRcClearDay" type="button" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold">Clear Day</button>
+            <button id="btnRcCopyPrev" type="button" class="px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">Copy Day 1</button>
+            <button id="btnAllowMatronEdit" type="button" class="asst-only px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">Allow Matron Edit</button>
+            <button id="btnRcSaveSync" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Save &amp; Sync</span>
+            </button>
+          </div>
+
+          <!-- Search & Class Filter -->
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <input id="rcSearch" type="text" placeholder="Search boarder..." class="flex-1 min-w-[160px] px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-600" />
+            <select id="rcFilterClass" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+              <option value="ALL">All Classes</option>
+              <option>I</option><option>II</option><option>III</option><option>IV</option>
+              <option>V</option><option>VI</option><option>VII</option><option>VIII</option>
+            </select>
+          </div>
+
+          <!-- Boarder P/A Cards -->
+          <div id="rcCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- SUB-TAB 1C: MONTHLY REGISTER (1–31) -->
+        <div id="sub-register" class="pms-sub-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-900">Grocery &amp; Vegetable Voucher-1 (Odia)</h3>
-            <span id="groceryDiffBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Matched</span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Monthly Attendance Register (1–31)</h2>
+              <p class="text-xs text-slate-500">Tap any cell to toggle Present (P) / Absent (A) directly.</p>
+            </div>
+            <button id="btnPrintRegister" type="button" class="no-print px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold">Print Register</button>
           </div>
-          <p class="text-xs text-slate-600">
-            Target Net Balance: <strong id="groceryTargetAmt">₹0</strong> &bull; Actual: <strong id="groceryActualAmt">₹0</strong>
-          </p>
+          <div class="overflow-x-auto">
+            <table class="sheet-table w-full border-collapse tabular-nums text-center">
+              <thead id="regHead"></thead>
+              <tbody id="regBody"></tbody>
+            </table>
+          </div>
         </div>
+      </section>
+
+      <!-- ==================== TAB 2: VOUCHERS & ABSTRACT ==================== -->
+      <section id="main-vouchers" class="main-tab-panel hidden asst-only space-y-3">
+        <!-- Abstract Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+          <div class="text-center space-y-0.5">
+            <h2 id="absTitle" class="text-sm font-bold uppercase text-slate-900">ABSTRACT OF P.M.S. CALCULATION</h2>
+            <p id="absSub" class="text-xs text-slate-600"></p>
+          </div>
+          <div class="no-print flex flex-wrap items-center justify-between gap-2">
+            <button id="btnClearVouchers" type="button" class="px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold">Clear Data</button>
+            <button id="btnPrintAbstract" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-bold">Print Abstract</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="sheet-table w-full border-collapse tabular-nums">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th class="text-center">Boarders</th>
+                  <th class="text-center">Active</th>
+                  <th class="text-center">Days</th>
+                  <th class="text-center">Meals</th>
+                  <th class="text-right">Meal</th>
+                  <th class="text-right">Tiffin</th>
+                  <th class="text-right">DTH/M</th>
+                  <th class="text-right">Sanit.</th>
+                  <th class="text-right">Kitchen</th>
+                  <th class="text-right">Toil.</th>
+                  <th class="text-right bg-emerald-50">Total Exp.</th>
+                  <th class="text-right bg-amber-50">Unspent</th>
+                </tr>
+              </thead>
+              <tbody id="absTableBody"></tbody>
+            </table>
+          </div>
+          <div id="absWordsBox" class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 text-center"></div>
+        </div>
+
+        <!-- Detailed Expenditure Reconciliation -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Expenditure Reconciliation</h3>
+              <p id="expndSubText" class="text-xs text-slate-500">Auto-synced with active beneficiaries from PMS Sheet.</p>
+            </div>
+            <button id="btnAddDeduction" type="button" class="no-print px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add Deduction</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="sheet-table w-full border-collapse tabular-nums">
+              <thead>
+                <tr>
+                  <th class="text-left">Expenditure Head</th>
+                  <th class="text-center w-24">Qty / Std</th>
+                  <th class="text-center w-24">Rate (₹)</th>
+                  <th class="text-right w-24">Amount (₹)</th>
+                  <th class="no-print text-center w-10">Del</th>
+                </tr>
+              </thead>
+              <tbody id="expndBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Grocery & Vegetable Voucher-1 (56 Odia Items) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">Grocery &amp; Vegetable Voucher-1 (56 Odia Items)</h3>
+              <span id="groceryDiffBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Matched</span>
+            </div>
+            <p class="text-xs text-slate-600">
+              Target Net Balance: <strong id="groceryTargetAmt">₹0</strong> &bull; Actual: <strong id="groceryActualAmt">₹0</strong>
+            </p>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <input id="grocerySearch" type="text" placeholder="Filter Odia item..." class="flex-1 min-w-[150px] px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
+            <button id="btnAddGrocery" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add</button>
+            <button id="btnOpenVoucherPrint" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Print Voucher PDF</button>
+          </div>
+          <div class="overflow-x-auto max-h-[420px]">
+            <table class="sheet-table w-full border-collapse tabular-nums">
+              <thead class="sticky top-0">
+                <tr>
+                  <th class="text-center w-10">Sl.</th>
+                  <th class="text-left">Product (ଦ୍ରବ୍ୟ)</th>
+                  <th class="text-center w-20">Qty</th>
+                  <th class="text-center w-20">Rate (₹)</th>
+                  <th class="text-right w-24">Total (₹)</th>
+                  <th class="no-print text-center w-10">Del</th>
+                </tr>
+              </thead>
+              <tbody id="groceryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4 Non-Food Voucher Cards (APK 1:1 Parity) -->
+        <div id="nonFoodVouchersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- ==================== TAB 3: BUDGET (61 FOOD + 12 FIXED/MISC) ==================== -->
+      <section id="main-budget" class="main-tab-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 id="budgetTitle" class="text-sm sm:text-base font-bold text-slate-900">Per Head Dietary Expenses</h2>
+            <p class="text-xs text-slate-500">61 Food (incl. Wood pinned last) + 12 Fixed/Misc &amp; Toiletries items</p>
+          </div>
+          <div id="budgetSummaryPill" class="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold tabular-nums">
+            Total/Head: ₹0
+          </div>
+        </div>
+
         <div class="no-print flex flex-wrap items-center gap-2">
-          <input id="grocerySearch" type="text" placeholder="Filter Odia item..." class="flex-1 min-w-[150px] px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
-          <button id="btnAddGrocery" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add</button>
-          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Print</button>
+          <button id="btnAddBudgetArticle" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add Article</button>
+          <button id="btnToggleBudgetEdit" type="button" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 text-xs font-bold">Edit Days/Order</button>
+          <button id="btnClearBudget" type="button" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold">Clear Data</button>
+          <button id="btnOpenBudgetPrint" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Print / PDF</button>
         </div>
-        <div class="overflow-x-auto max-h-[420px] print:max-h-none">
+
+        <div class="no-print flex flex-wrap items-center gap-1.5" id="budgetCatFilters">
+          <button type="button" data-bcat="ALL" class="pill-btn active px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">ALL</button>
+          <button type="button" data-bcat="M_Groc." class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">M_Groc.</button>
+          <button type="button" data-bcat="M_Veg." class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">M_Veg.</button>
+          <button type="button" data-bcat="M_Oth" class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">M_Oth</button>
+          <button type="button" data-bcat="T_Groc" class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">T_Groc</button>
+          <button type="button" data-bcat="Wood" class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">Wood</button>
+        </div>
+
+        <input id="budgetSearch" type="text" placeholder="Search Odia article..." class="no-print w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
+
+        <div class="overflow-x-auto max-h-[420px]">
           <table class="sheet-table w-full border-collapse tabular-nums">
             <thead class="sticky top-0">
               <tr>
                 <th class="text-center w-10">Sl.</th>
-                <th class="text-left">Product (ଦ୍ରବ୍ୟ)</th>
-                <th class="text-center w-20">Qty</th>
-                <th class="text-center w-20">Rate (₹)</th>
-                <th class="text-right w-24">Total (₹)</th>
-                <th class="no-print text-center w-10">Del</th>
+                <th class="text-center w-20">Type</th>
+                <th class="text-left">Article (Odia)</th>
+                <th class="text-center w-16">Days</th>
+                <th class="text-center w-20">Price (₹)</th>
+                <th class="text-center w-20">Qty/Head</th>
+                <th class="text-right w-24">Per Head (₹)</th>
+                <th class="text-center w-14 budget-edit-col hidden">Move</th>
               </tr>
             </thead>
-            <tbody id="groceryBody"></tbody>
+            <tbody id="budgetBody"></tbody>
           </table>
         </div>
-      </div>
-    </section>
 
-    <!-- ==================== TAB 3: BUDGET (PER HEAD DIETARY EXPENSES) ==================== -->
-    <section id="main-budget" class="main-tab-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-      <div>
-        <h2 id="budgetTitle" class="text-sm sm:text-base font-bold text-slate-900">Per Head Dietary Expenses</h2>
-        <p class="text-xs text-slate-500">61 Food (incl. Wood pinned last) + Fixed/Misc items</p>
-      </div>
-      <div class="no-print flex flex-wrap items-center gap-2">
-        <button id="btnAddBudgetArticle" type="button" class="px-3.5 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add Article</button>
-        <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Print / PDF</button>
-      </div>
-      <div class="no-print flex flex-wrap items-center gap-1.5" id="budgetCatFilters">
-        <button type="button" data-bcat="ALL" class="pill-btn active px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">ALL</button>
-        <button type="button" data-bcat="M_Groc." class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">M_Groc.</button>
-        <button type="button" data-bcat="M_Veg." class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">M_Veg.</button>
-        <button type="button" data-bcat="M_Oth" class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">M_Oth</button>
-        <button type="button" data-bcat="T_Groc" class="pill-btn px-3 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">T_Groc</button>
-      </div>
-      <input id="budgetSearch" type="text" placeholder="Search Odia article..." class="no-print w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
-      <div class="overflow-x-auto max-h-[460px] print:max-h-none">
-        <table class="sheet-table w-full border-collapse tabular-nums">
-          <thead class="sticky top-0">
-            <tr>
-              <th class="text-center w-10">Sl.</th>
-              <th class="text-center w-20">Type</th>
-              <th class="text-left">Article (Odia)</th>
-              <th class="text-center w-16">Days</th>
-              <th class="text-center w-20">Price (₹)</th>
-              <th class="text-center w-20">Qty/Head</th>
-              <th class="text-right w-24">Per Head (₹)</th>
-            </tr>
-          </thead>
-          <tbody id="budgetBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: WEEKLY ODIA MENU & STOCK BREAKDOWN ==================== -->
-    <section id="main-menu" class="main-tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-      <div>
-        <h2 class="text-sm sm:text-base font-bold text-slate-900">Weekly Odia Menu &amp; Stock Breakdown (ସାପ୍ତାହିକ ଖର୍ଚ୍ଚ)</h2>
-        <p class="text-xs text-slate-500">Synced with active boarders count.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-          <span id="menuBoarderCount">32</span> Boarders
-        </span>
-        <select id="menuDaySelect" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
-          <option value="0">Monday (ସୋମବାର)</option>
-          <option value="1">Tuesday (ମଙ୍ଗଳବାର)</option>
-          <option value="2">Wednesday (ବୁଧବାର)</option>
-          <option value="3">Thursday (ଗୁରୁବାର)</option>
-          <option value="4">Friday (ଶୁକ୍ରବାର)</option>
-          <option value="5">Saturday (ଶନିବାର)</option>
-          <option value="6">Sunday (ରବିବାର)</option>
-        </select>
-      </div>
-
-      <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-3 space-y-1.5 text-xs">
-        <div id="nonVegTitle" class="font-bold text-rose-900">Non-Veg Schedule:</div>
-        <div id="nonVegList" class="flex flex-wrap gap-1.5"></div>
-      </div>
-
-      <div id="menuDayCards" class="space-y-2.5"></div>
-    </section>
-
-    <!-- ==================== TAB 5: STOCK REGISTER (4-STEP FLOW) ==================== -->
-    <section id="main-stock" class="main-tab-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
-      <div class="rounded-2xl bg-rose-50/50 border border-rose-200 p-3 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="btnStockPrev" type="button" class="w-8 h-8 rounded-full border border-slate-300 bg-white font-bold">&lt;</button>
-            <input id="stockDateInput" type="date" class="px-3 py-1 rounded-full border border-rose-300 bg-white text-xs font-bold" />
-            <button id="btnStockNext" type="button" class="w-8 h-8 rounded-full border border-slate-300 bg-white font-bold">&gt;</button>
+        <!-- 12 Fixed, Misc & Toiletries Items -->
+        <div class="border-t pt-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800 uppercase">Fixed, Misc &amp; Toiletries (12 Items)</h3>
+            <span id="fixedTotalBadge" class="text-xs font-bold text-teal-800">₹0 / head</span>
           </div>
-          <span id="stockSpecialBadge" class="px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold truncate">Veg Day</span>
+          <div class="overflow-x-auto">
+            <table class="sheet-table w-full border-collapse tabular-nums">
+              <thead>
+                <tr>
+                  <th class="text-center w-10">Sl.</th>
+                  <th class="text-center w-24">Category</th>
+                  <th class="text-left">Item (Odia)</th>
+                  <th class="text-center w-20">Qty</th>
+                  <th class="text-center w-20">Rate (₹)</th>
+                  <th class="text-right w-24">Per Head (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="fixedBudgetBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: WEEKLY ODIA MENU (ALL 7 DAYS — FIX #4) ==================== -->
+      <section id="main-menu" class="main-tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Weekly Odia Menu (ସମ୍ପୂର୍ଣ୍ଣ ସାପ୍ତାହିକ ଖାଦ୍ୟ ସୂଚୀ)</h2>
+            <p class="text-xs text-slate-500">All 7 days shown together &bull; Synced with <strong id="menuBoarderCount">32</strong> active boarders.</p>
+          </div>
+          <button id="btnToggleMenuEdit" type="button" class="asst-only no-print px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 text-xs font-bold">Edit Menu</button>
         </div>
 
-        <div class="no-print flex flex-wrap items-center gap-1.5" id="stockStepBtns">
-          <button type="button" data-sstep="opening" class="pill-btn active px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white">1 &bull; Opening</button>
-          <button type="button" data-sstep="received" class="pill-btn px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white">2 &bull; Received</button>
-          <button type="button" data-sstep="consumption" class="pill-btn px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white">3 &bull; Consumption</button>
-          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-teal-700 text-white">Print 4-Row PDF</button>
+        <!-- Non-Veg Schedule Card -->
+        <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-3 space-y-1.5 text-xs">
+          <div id="nonVegTitle" class="font-bold text-rose-900">Non-Veg Schedule:</div>
+          <div id="nonVegList" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <input id="stockSearch" type="text" placeholder="Search Odia article..." class="no-print w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl" />
+        <!-- All 7 Days Shown Automatically -->
+        <div id="menuAllDaysContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 5: STOCK REGISTER (54 MERGED ITEMS + MTD) ==================== -->
+      <section id="main-stock" class="main-tab-panel hidden asst-only bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+        <div class="rounded-2xl bg-rose-50/50 border border-rose-200 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="btnStockPrev" type="button" class="w-8 h-8 rounded-full border border-slate-300 bg-white font-bold">&lt;</button>
+              <input id="stockDateInput" type="date" class="px-3 py-1 rounded-full border border-rose-300 bg-white text-xs font-bold" />
+              <button id="btnStockNext" type="button" class="w-8 h-8 rounded-full border border-slate-300 bg-white font-bold">&gt;</button>
+            </div>
+            <span id="stockSpecialBadge" class="px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold truncate">Veg Day</span>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-1.5" id="stockStepBtns">
+            <button type="button" data-sstep="opening" class="pill-btn active px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white">1 &bull; Opening</button>
+            <button type="button" data-sstep="received" class="pill-btn px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white">2 &bull; Received</button>
+            <button type="button" data-sstep="consumption" class="pill-btn px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white">3 &bull; Consumption</button>
+            <button type="button" data-sstep="mtd" class="pill-btn px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white">Month-to-Date</button>
+            <button id="btnCarryOpening" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Auto-Carry Prev Closing</button>
+            <button id="btnClearStock" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Clear Data</button>
+            <button id="btnOpenStockPrint" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold bg-teal-700 text-white">Print 4-Row PDF</button>
+          </div>
+
+          <input id="stockSearch" type="text" placeholder="Search 54 merged Odia stock items..." class="no-print w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl" />
+        </div>
+
+        <div id="stockMetaNote" class="text-xs text-slate-500 font-semibold">Showing 54 merged stock items (7 double food pairs combined).</div>
+
+        <div class="overflow-x-auto max-h-[460px]">
+          <table class="sheet-table w-full border-collapse tabular-nums">
+            <thead class="sticky top-0" id="stockHead"></thead>
+            <tbody id="stockBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- APK-Style Fixed Bottom Navigation Bar -->
+    <nav class="no-print fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
+      <div class="max-w-6xl mx-auto flex items-center justify-around py-1.5 px-1">
+        <button type="button" data-main-tab="pms" class="nav-btn active flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
+          <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="clipboard-list" class="w-4 h-4"></i></span>
+          <span>PMS</span>
+        </button>
+        <button type="button" data-main-tab="vouchers" class="asst-only nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
+          <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="receipt" class="w-4 h-4"></i></span>
+          <span>Vouchers</span>
+        </button>
+        <button type="button" data-main-tab="budget" class="asst-only nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
+          <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="calculator" class="w-4 h-4"></i></span>
+          <span>Budget</span>
+        </button>
+        <button type="button" data-main-tab="menu" class="nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
+          <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="utensils" class="w-4 h-4"></i></span>
+          <span>Menu</span>
+        </button>
+        <button type="button" data-main-tab="stock" class="asst-only nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
+          <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="package" class="w-4 h-4"></i></span>
+          <span>Stock</span>
+        </button>
       </div>
+    </nav>
+  </div>
 
-      <div class="overflow-x-auto max-h-[460px] print:max-h-none">
-        <table class="sheet-table w-full border-collapse tabular-nums">
-          <thead class="sticky top-0">
-            <tr>
-              <th class="text-center w-10">#</th>
-              <th class="text-left">Article (Odia)</th>
-              <th class="text-center w-20 bg-amber-50">Opening</th>
-              <th class="text-center w-20">Received</th>
-              <th class="text-center w-20">Available</th>
-              <th class="text-center w-20">Consumed</th>
-              <th class="text-right w-20 bg-emerald-50">Closing</th>
-            </tr>
-          </thead>
-          <tbody id="stockBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <!-- APK-Style Fixed Bottom Navigation Bar -->
-  <nav class="no-print fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
-    <div class="max-w-6xl mx-auto flex items-center justify-around py-1.5 px-1">
-      <button type="button" data-main-tab="pms" class="nav-btn active flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
-        <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="clipboard-list" class="w-4 h-4"></i></span>
-        <span>PMS</span>
-      </button>
-      <button type="button" data-main-tab="vouchers" class="asst-only nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
-        <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="receipt" class="w-4 h-4"></i></span>
-        <span>Vouchers</span>
-      </button>
-      <button type="button" data-main-tab="budget" class="asst-only nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
-        <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="calculator" class="w-4 h-4"></i></span>
-        <span>Budget</span>
-      </button>
-      <button type="button" data-main-tab="menu" class="nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
-        <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="utensils" class="w-4 h-4"></i></span>
-        <span>Menu</span>
-      </button>
-      <button type="button" data-main-tab="stock" class="asst-only nav-btn flex-1 flex flex-col items-center gap-0.5 text-[11px] text-slate-600">
-        <span class="nav-icon-wrap px-3 py-1 rounded-full transition"><i data-lucide="package" class="w-4 h-4"></i></span>
-        <span>Stock</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Cloud Sync Verification Modal ("Check Sync") -->
+  <!-- Cloud Sync Verification Modal -->
   <div id="modalSyncCheck" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
       <div class="bg-[#0d5c4d] text-white px-4 py-3 flex items-center justify-between">
@@ -580,7 +657,7 @@
     </div>
   </div>
 
-  <!-- Today's Hostel Menu Modal -->
+  <!-- Today's Hostel Menu Modal (Auto-shown on Login — Fix #5) -->
   <div id="modalTodaysMenu" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
       <div class="bg-[#0d5c4d] text-white px-4 py-3 flex items-center justify-between">
@@ -604,6 +681,21 @@
     </div>
   </div>
 
+  <!-- Print Setup Modal (Voucher / Budget / Stock) -->
+  <div id="modalPrintSetup" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+      <div class="bg-[#0d5c4d] text-white px-4 py-3 flex items-center justify-between">
+        <h3 id="printSetupTitle" class="text-sm font-bold">Print &amp; PDF Setup</h3>
+        <button id="btnClosePrintSetup" type="button" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">&times;</button>
+      </div>
+      <div id="printSetupBody" class="p-4 space-y-3 text-xs"></div>
+      <div class="px-4 pb-4 flex gap-2">
+        <button id="btnCancelPrintSetup" type="button" class="flex-1 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs">Cancel</button>
+        <button id="btnConfirmPrintSetup" type="button" class="flex-1 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs">Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Side Settings, Rates & Backup Drawer (Asst. Supdt) -->
   <div id="drawerSettings" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm">
     <div class="bg-white w-full max-w-md h-full overflow-y-auto shadow-2xl flex flex-col">
@@ -616,14 +708,18 @@
         <div class="space-y-2">
           <div class="font-bold text-slate-500 uppercase tracking-wide text-[11px]">Export, Share &amp; Print (Offline)</div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="window.print()" class="py-2 rounded-xl bg-teal-700 text-white font-bold">PMS PDF (A4 L)</button>
-            <button id="btnExportExcel" type="button" class="py-2 rounded-xl bg-emerald-700 text-white font-bold">Export Excel (.xlsx)</button>
+            <button id="btnSetPrintPmsPdf" type="button" class="py-2 rounded-xl bg-teal-700 text-white font-bold">PMS PDF (A4 L)</button>
+            <button id="btnSetPrintVoucherPdf" type="button" class="py-2 rounded-xl bg-emerald-700 text-white font-bold">Odia Voucher PDF</button>
+            <button id="btnExportExcel" type="button" class="col-span-2 py-2 rounded-xl bg-teal-900 text-white font-bold">Export All Data to Excel (.xlsx)</button>
+            <button id="btnPrintA4Land" type="button" class="py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">Print A4 Land.</button>
+            <button id="btnPrintA4Port" type="button" class="py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">Print A4 Port.</button>
             <button id="btnExportJson" type="button" class="py-2 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800">Export JSON Backup</button>
             <label class="py-2 rounded-xl border border-teal-300 bg-teal-50 text-teal-900 font-bold text-center cursor-pointer">
               Restore JSON
               <input id="inputRestoreJson" type="file" accept=".json" class="hidden" />
             </label>
           </div>
+          <p class="text-[11px] text-slate-500">Print A4 Land. / Port. prints PMS Calculation Sheet &amp; Abstract together (Govt. default).</p>
         </div>
 
         <div class="space-y-2.5 border-t pt-4">
@@ -673,12 +769,19 @@
           <input id="setSchoolName" type="text" placeholder="School Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300" />
           <input id="setAddress" type="text" placeholder="Address / Block / PIN" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300" />
           <div class="grid grid-cols-2 gap-2">
+            <input id="setDistrict" type="text" placeholder="District" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
+            <input id="setWeoBlock" type="text" placeholder="WEO Block" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
+          </div>
+          <textarea id="setResolution" rows="2" placeholder="Govt. Resolution Citation" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300"></textarea>
+          <div class="grid grid-cols-2 gap-2">
             <label class="block"><span class="text-[11px] text-slate-600">Ceiling (₹)</span><input id="setCeiling" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
             <label class="block"><span class="text-[11px] text-slate-600">Tiffin (₹)</span><input id="setTiffin" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
             <label class="block"><span class="text-[11px] text-slate-600">DTH &amp; Misc (₹)</span><input id="setDthMisc" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
             <label class="block"><span class="text-[11px] text-slate-600">Sanitation (₹)</span><input id="setSanitation" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
             <label class="block"><span class="text-[11px] text-slate-600">Kitchen Mng (₹)</span><input id="setKitchen" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
             <label class="block"><span class="text-[11px] text-slate-600">Toiletries (₹)</span><input id="setToiletries" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
+            <label class="block"><span class="text-[11px] text-slate-600">Rice (₹/kg)</span><input id="setRiceRate" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
+            <label class="block"><span class="text-[11px] text-slate-600">Katha/Std (₹)</span><input id="setKathaStd" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
           </div>
           <button id="btnResetDefault" type="button" class="w-full py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">Reset to Initial Default</button>
         </div>
@@ -691,7 +794,7 @@
 
   <script>
     (function () {
-      const STORAGE_PREFIX = 'pms_kendua_unified_v2_';
+      const STORAGE_PREFIX = 'pms_kendua_unified_v3_';
 
       function getTodayStr() {
         const d = new Date();
@@ -737,6 +840,7 @@
         { id: 35, name: 'Srabani Pradhan', class: 'VIII', caste: 'ST', days: 0 }
       ];
 
+      // Full 56 Odia Grocery Items (1:1 APK Parity)
       const DEFAULT_GROCERY = [
         { id: 1, product: 'ହରଡ ଡାଲି', qty: 11, rate: 120 },
         { id: 2, product: 'ମୁଗ ଡାଲି', qty: 8, rate: 140 },
@@ -748,25 +852,176 @@
         { id: 8, product: 'ଫୁଟଣ', qty: 0.3, rate: 200 },
         { id: 9, product: 'ଶୁଖିଲା ଲଙ୍କା', qty: 0.3, rate: 700 },
         { id: 10, product: 'ମସଲା ଗୁଣ୍ଡ', qty: 0.17, rate: 500 },
-        { id: 11, product: 'ପିଆଜ', qty: 16.5, rate: 60 },
-        { id: 12, product: 'ଟମାଟ', qty: 10.5, rate: 40 },
-        { id: 13, product: 'ଆଳୁ', qty: 78, rate: 10 },
-        { id: 14, product: 'ଅଣ୍ଡା', qty: 160, rate: 7 },
-        { id: 15, product: 'ବାଦାମ ଲଡୁ', qty: 160, rate: 3.5 }
+        { id: 11, product: 'ଚିକେନ୍ ମସଲା', qty: 0.06, rate: 650 },
+        { id: 12, product: 'ଡାଲମା ମସଲା', qty: 0.18, rate: 850 },
+        { id: 13, product: 'ଗରମ୍ ମସଲା', qty: 0.05, rate: 1300 },
+        { id: 14, product: 'ସାମ୍ବର୍ ମସଲା', qty: 0.05, rate: 780 },
+        { id: 15, product: 'ଜିରା ଗୁଣ୍ଡ', qty: 0.23, rate: 600 },
+        { id: 16, product: 'ଧନିଆ ଗୁଣ୍ଡ', qty: 0.23, rate: 300 },
+        { id: 17, product: 'ସୋୟା ବଡି', qty: 3, rate: 160 },
+        { id: 18, product: 'ମଟର', qty: 10, rate: 60 },
+        { id: 19, product: 'ସୋଲା ବୁଟ', qty: 1, rate: 120 },
+        { id: 20, product: 'ବୁଟ ଡାଲି', qty: 2, rate: 90 },
+        { id: 21, product: 'ପାମ୍ପଡ', qty: 1, rate: 200 },
+        { id: 22, product: 'ଆଚାର', qty: 2, rate: 140 },
+        { id: 23, product: 'ପିଆଜ', qty: 16.5, rate: 60 },
+        { id: 24, product: 'ଟମାଟ', qty: 10.5, rate: 40 },
+        { id: 25, product: 'ଅଦା', qty: 3.2, rate: 160 },
+        { id: 26, product: 'ରସୁଣ', qty: 3.2, rate: 120 },
+        { id: 27, product: 'ଆଳୁ', qty: 78, rate: 10 },
+        { id: 28, product: 'ବାଇଗଣ', qty: 4.25, rate: 40 },
+        { id: 29, product: 'ଅମୃତ ଭଣ୍ଡା', qty: 8.5, rate: 20 },
+        { id: 30, product: 'କଖାରୁ', qty: 8.5, rate: 30 },
+        { id: 31, product: 'କାଙ୍କଡ଼', qty: 3, rate: 30 },
+        { id: 32, product: 'ବନ୍ଧା କୋବି', qty: 3, rate: 30 },
+        { id: 33, product: 'ପୋଟଳ', qty: 3, rate: 40 },
+        { id: 34, product: 'ବୁଦି', qty: 3, rate: 20 },
+        { id: 35, product: 'ଭେଣ୍ଡି', qty: 0.5, rate: 30 },
+        { id: 36, product: 'ଛୁଇଁ', qty: 0.5, rate: 60 },
+        { id: 37, product: 'କାକୁଡି', qty: 4, rate: 30 },
+        { id: 38, product: 'ଗାଜର', qty: 2, rate: 40 },
+        { id: 39, product: 'ଲେମ୍ବୁ', qty: 84, rate: 1 },
+        { id: 40, product: 'କଞ୍ଚା ଲଙ୍କା', qty: 0.1, rate: 100 },
+        { id: 41, product: 'ବାଦାମ', qty: 0.6, rate: 140 },
+        { id: 42, product: 'ମୁଗ', qty: 2, rate: 100 },
+        { id: 43, product: 'ବିଟ ଲୁଣ', qty: 0.2, rate: 200 },
+        { id: 44, product: 'ଚୂଡା', qty: 4, rate: 46 },
+        { id: 45, product: 'ସୁଜି', qty: 7.5, rate: 44 },
+        { id: 46, product: 'ସିମେଇ', qty: 3, rate: 55 },
+        { id: 47, product: 'ଗୁଡ', qty: 1, rate: 62 },
+        { id: 48, product: 'ଚିନି', qty: 3, rate: 67 },
+        { id: 49, product: 'ମୁଢି', qty: 4.5, rate: 100 },
+        { id: 50, product: 'ମିକ୍ସଚର', qty: 3, rate: 160 },
+        { id: 51, product: 'ବିସ୍କୁଟ', qty: 64, rate: 5 },
+        { id: 52, product: 'କଦଳି', qty: 64, rate: 4 },
+        { id: 53, product: 'ଅଣ୍ଡା', qty: 160, rate: 7 },
+        { id: 54, product: 'ବାଦାମ ଲଡୁ', qty: 160, rate: 3.5 },
+        { id: 55, product: 'ରାଶି ଲଡୁ', qty: 128, rate: 3.5 },
+        { id: 56, product: 'ମାଣ୍ଡିଆ ଲଡୁ', qty: 128, rate: 3.5 }
       ];
 
-      const DEFAULT_BUDGET = [
-        { id: 1, type: 'M_Groc.', name: 'ଚାଉଳ (kg)', days: 31, price: 1, qtyPerHead: 0.5 },
-        { id: 2, type: 'M_Groc.', name: 'ହରଡ଼ ଡାଲି (kg)', days: 22, price: 120, qtyPerHead: 0.03 },
-        { id: 3, type: 'M_Groc.', name: 'ମସୁର ଡାଲି (kg)', days: 13, price: 80, qtyPerHead: 0.03 },
-        { id: 4, type: 'M_Groc.', name: 'ମୁଗ ଡାଲି (kg)', days: 13, price: 115, qtyPerHead: 0.03 },
-        { id: 5, type: 'M_Groc.', name: 'ତେଲ (L)', days: 31, price: 180, qtyPerHead: 0.015 },
-        { id: 6, type: 'M_Groc.', name: 'ଲୁଣ (kg)', days: 31, price: 10, qtyPerHead: 0.015 },
-        { id: 7, type: 'M_Veg.', name: 'ଆଳୁ (kg)', days: 31, price: 20, qtyPerHead: 0.1 },
-        { id: 8, type: 'M_Veg.', name: 'ପିଆଜ (kg)', days: 31, price: 45, qtyPerHead: 0.025 },
-        { id: 9, type: 'M_Oth', name: 'ଅଣ୍ଡା (pc)', days: 10, price: 7, qtyPerHead: 1 },
-        { id: 10, type: 'T_Groc', name: 'ବାଦାମ ଲଡୁ (pc)', days: 8, price: 3.5, qtyPerHead: 1 },
-        { id: 11, type: 'M_Oth', name: 'କାଠ / Firewood', days: 31, price: 90, qtyPerHead: 1 }
+      // 4 Non-Food Voucher Groups (1:1 APK Parity)
+      const DEFAULT_NON_FOOD = {
+        dthMisc: [
+          { product: 'Hair Oil', qty: 32, rate: 20 },
+          { product: 'Bath Soap', qty: 32, rate: 10 },
+          { product: 'Shampoo', qty: 32, rate: 5 },
+          { product: 'DTH', qty: 32, rate: 14 }
+        ],
+        toiletries: [
+          { product: 'Cream', qty: 32, rate: 20 },
+          { product: 'Surf', qty: 32, rate: 20 },
+          { product: 'Washing Soap', qty: 32, rate: 20 },
+          { product: 'Tikili', qty: 32, rate: 10 },
+          { product: 'Ujala', qty: 32, rate: 10 },
+          { product: 'Mirror', qty: 32, rate: 10 },
+          { product: 'Soap Case', qty: 32, rate: 10 }
+        ],
+        sanitation: [
+          { product: 'White Phenyle', qty: 4, rate: 100 },
+          { product: 'Black Phenyle', qty: 4, rate: 80 },
+          { product: 'Hand Wash', qty: 2, rate: 140 },
+          { product: 'Harpic', qty: 3, rate: 200 },
+          { product: 'Toilet Brush', qty: 2, rate: 80 }
+        ],
+        kitchen: [
+          { product: 'Vim', qty: 3, rate: 120 },
+          { product: 'Scrub', qty: 10, rate: 16 },
+          { product: 'Bleaching Powder', qty: 5, rate: 80 },
+          { product: 'Transport (Rice kg)', qty: 240, rate: 1.5 }
+        ]
+      };
+
+      // Full 61 Food Articles (incl. Wood #61 pinned last)
+      const DEFAULT_BUDGET_FOOD = [
+        { id: 1, type: 'M_Groc.', name: 'ଚାଉଳ', unit: 'kg', days: 31, price: 1, qtyPerHead: 0.5 },
+        { id: 2, type: 'M_Groc.', name: 'ହରଡ଼ ଡାଲି', unit: 'kg', days: 22, price: 120, qtyPerHead: 0.039 },
+        { id: 3, type: 'M_Groc.', name: 'ମସୁର ଡାଲି', unit: 'kg', days: 13, price: 80, qtyPerHead: 0.039 },
+        { id: 4, type: 'M_Groc.', name: 'ମୁଗ ଡାଲି', unit: 'kg', days: 13, price: 115, qtyPerHead: 0.039 },
+        { id: 5, type: 'M_Groc.', name: 'ତେଲ', unit: 'L', days: 31, price: 180, qtyPerHead: 0.0068 },
+        { id: 6, type: 'M_Groc.', name: 'ତେଲ(ଆମିଷ)', unit: 'L', days: 15, price: 180, qtyPerHead: 0.0034 },
+        { id: 7, type: 'M_Groc.', name: 'ଲୁଣ', unit: 'kg', days: 31, price: 10, qtyPerHead: 0.0334 },
+        { id: 8, type: 'M_Groc.', name: 'ହଳଦୀ ଗୁଣ୍ଡ', unit: 'kg', days: 31, price: 360, qtyPerHead: 0.00068 },
+        { id: 9, type: 'M_Groc.', name: 'ଲଙ୍କା ଗୁଣ୍ଡ', unit: 'kg', days: 31, price: 320, qtyPerHead: 0.00068 },
+        { id: 10, type: 'M_Groc.', name: 'କରି ମସଲା', unit: 'kg', days: 20, price: 625, qtyPerHead: 0.00068 },
+        { id: 11, type: 'M_Groc.', name: 'ଚିକେନ୍ ମସଲା', unit: 'kg', days: 15, price: 650, qtyPerHead: 0.00068 },
+        { id: 12, type: 'M_Groc.', name: 'ଜିରା ଗୁଣ୍ଡ', unit: 'kg', days: 24, price: 650, qtyPerHead: 0.00068 },
+        { id: 13, type: 'M_Groc.', name: 'ଧନିଆ ଗୁଣ୍ଡ', unit: 'kg', days: 24, price: 360, qtyPerHead: 0.00068 },
+        { id: 14, type: 'M_Groc.', name: 'ଡାଲମା ମସଲା', unit: 'kg', days: 18, price: 850, qtyPerHead: 0.00067 },
+        { id: 15, type: 'M_Groc.', name: 'ଗରମ୍ ମସଲା', unit: 'kg', days: 15, price: 875, qtyPerHead: 0.00018 },
+        { id: 16, type: 'M_Groc.', name: 'ସାମ୍ବର ମସଲା', unit: 'kg', days: 4, price: 700, qtyPerHead: 0.00134 },
+        { id: 17, type: 'M_Groc.', name: 'ଫୁଟଣ', unit: 'kg', days: 31, price: 200, qtyPerHead: 0.00068 },
+        { id: 18, type: 'M_Groc.', name: 'ଶୁଖିଲା ଲଙ୍କା', unit: 'kg', days: 31, price: 700, qtyPerHead: 0.00068 },
+        { id: 19, type: 'M_Groc.', name: 'ସୋୟା ବଡି', unit: 'kg', days: 14, price: 120, qtyPerHead: 0.0167 },
+        { id: 20, type: 'M_Groc.', name: 'ମଟର', unit: 'kg', days: 9, price: 60, qtyPerHead: 0.0167 },
+        { id: 21, type: 'M_Groc.', name: 'ବୁଟ ଡାଲି', unit: 'kg', days: 17, price: 100, qtyPerHead: 0.0084 },
+        { id: 22, type: 'M_Groc.', name: 'ସୋଲା ବୁଟ', unit: 'kg', days: 5, price: 120, qtyPerHead: 0.0167 },
+        { id: 23, type: 'M_Groc.', name: 'ପାମ୍ପଡ', unit: 'kg', days: 4, price: 260, qtyPerHead: 0.0167 },
+        { id: 24, type: 'M_Groc.', name: 'ଆଚାର', unit: 'kg', days: 8, price: 140, qtyPerHead: 0.0167 },
+        { id: 25, type: 'M_Veg.', name: 'ପିଆଜ', unit: 'kg', days: 31, price: 70, qtyPerHead: 0.0334 },
+        { id: 26, type: 'M_Veg.', name: 'ପିଆଜ(ଆମିଷ)', unit: 'kg', days: 6, price: 70, qtyPerHead: 0.0167 },
+        { id: 27, type: 'M_Veg.', name: 'ଟମାଟ', unit: 'kg', days: 31, price: 40, qtyPerHead: 0.0168 },
+        { id: 28, type: 'M_Veg.', name: 'ଟମାଟ(ଖଟା)', unit: 'kg', days: 4, price: 40, qtyPerHead: 0.0836 },
+        { id: 29, type: 'M_Veg.', name: 'ଅଦା', unit: 'kg', days: 31, price: 200, qtyPerHead: 0.00668 },
+        { id: 30, type: 'M_Veg.', name: 'ଅଦା(ଆମିଷ)', unit: 'kg', days: 6, price: 200, qtyPerHead: 0.00167 },
+        { id: 31, type: 'M_Veg.', name: 'ରସୁଣ', unit: 'kg', days: 31, price: 160, qtyPerHead: 0.00668 },
+        { id: 32, type: 'M_Veg.', name: 'ରସୁଣ(ଆମିଷ)', unit: 'kg', days: 6, price: 160, qtyPerHead: 0.00167 },
+        { id: 33, type: 'M_Veg.', name: 'ଆଳୁ', unit: 'kg', days: 31, price: 20, qtyPerHead: 0.1 },
+        { id: 34, type: 'M_Veg.', name: 'ଆଳୁ(ଭରତା)', unit: 'kg', days: 5, price: 20, qtyPerHead: 0.134 },
+        { id: 35, type: 'M_Veg.', name: 'ବାଇଗଣ', unit: 'kg', days: 31, price: 60, qtyPerHead: 0.0084 },
+        { id: 36, type: 'M_Veg.', name: 'କଖାରୁ', unit: 'kg', days: 31, price: 30, qtyPerHead: 0.0167 },
+        { id: 37, type: 'M_Veg.', name: 'ଅମୃତ ଭଣ୍ଡା', unit: 'kg', days: 31, price: 25, qtyPerHead: 0.0167 },
+        { id: 38, type: 'M_Veg.', name: 'ଝୁଡ଼ଙ୍ଗ', unit: 'kg', days: 10, price: 40, qtyPerHead: 0.05 },
+        { id: 39, type: 'M_Veg.', name: 'ବନ୍ଧା କୋବି', unit: 'kg', days: 4, price: 40, qtyPerHead: 0.05 },
+        { id: 40, type: 'M_Veg.', name: 'ପୋଟଳ', unit: 'kg', days: 4, price: 50, qtyPerHead: 0.05 },
+        { id: 41, type: 'M_Veg.', name: 'ଅଣ୍ଡା', unit: 'pcs', days: 11, price: 8, qtyPerHead: 1 },
+        { id: 42, type: 'M_Veg.', name: 'ମାଛ/ମାଂସ', unit: 'kg', days: 6, price: 210, qtyPerHead: 0.134 },
+        { id: 43, type: 'M_Veg.', name: 'କାକୁଡି', unit: 'kg', days: 13, price: 50, qtyPerHead: 0.034 },
+        { id: 44, type: 'M_Oth', name: 'ଗାଜର', unit: 'kg', days: 4, price: 30, qtyPerHead: 0.0167 },
+        { id: 45, type: 'M_Oth', name: 'ଚୂଡା', unit: 'kg', days: 5, price: 44, qtyPerHead: 0.067 },
+        { id: 46, type: 'M_Oth', name: 'ସୁଜି', unit: 'kg', days: 12, price: 44, qtyPerHead: 0.0418 },
+        { id: 47, type: 'M_Oth', name: 'ସେମିୟା', unit: 'kg', days: 12, price: 60, qtyPerHead: 0.0167 },
+        { id: 48, type: 'M_Oth', name: 'ଚିନି', unit: 'kg', days: 12, price: 40, qtyPerHead: 0.0167 },
+        { id: 49, type: 'T_Groc', name: 'ଗୁଡ', unit: 'kg', days: 5, price: 65, qtyPerHead: 0.0167 },
+        { id: 50, type: 'T_Groc', name: 'ବାଦାମ', unit: 'kg', days: 12, price: 140, qtyPerHead: 0.0034 },
+        { id: 51, type: 'T_Groc', name: 'ମୁଢି', unit: 'kg', days: 5, price: 100, qtyPerHead: 0.05 },
+        { id: 52, type: 'T_Groc', name: 'ମିକ୍ସଚର', unit: 'kg', days: 5, price: 160, qtyPerHead: 0.034 },
+        { id: 53, type: 'T_Groc', name: 'ବିସ୍କୁଟ', unit: 'pcs', days: 2, price: 5, qtyPerHead: 1 },
+        { id: 54, type: 'T_Groc', name: 'ପାଚିଲା କଦଳି', unit: 'pcs', days: 2, price: 5, qtyPerHead: 1 },
+        { id: 55, type: 'T_Groc', name: 'ବାଦାମ ଲଡ଼ୁ', unit: 'pcs', days: 9, price: 3.5, qtyPerHead: 1 },
+        { id: 56, type: 'T_Groc', name: 'ରାଶି ଲଡ଼ୁ', unit: 'pcs', days: 9, price: 3.5, qtyPerHead: 1 },
+        { id: 57, type: 'T_Groc', name: 'ମାଣ୍ଡିଆ ଲଡ଼ୁ', unit: 'pcs', days: 8, price: 3.5, qtyPerHead: 1 },
+        { id: 58, type: 'T_Groc', name: 'ମୁଗ', unit: 'kg', days: 5, price: 110, qtyPerHead: 0.034 },
+        { id: 59, type: 'T_Groc', name: 'କଳା ଲୁଣ', unit: 'kg', days: 9, price: 200, qtyPerHead: 0.0017 },
+        { id: 60, type: 'T_Groc', name: 'ମଟର (ଜଳଖିଆ)', unit: 'kg', days: 9, price: 60, qtyPerHead: 0.05 },
+        { id: 61, type: 'Wood', name: 'କାଠ (ଜାଳେଣୀ)', unit: 'bundle', days: 1, price: 90, qtyPerHead: 1 }
+      ];
+
+      // 12 Fixed, Misc & Toiletries Items
+      const DEFAULT_FIXED_ITEMS = [
+        { id: 62, type: 'Misc_DTH', name: 'ସାବୁନ', qty: 1, price: 20 },
+        { id: 63, type: 'Misc_DTH', name: 'ସଫା ସାବୁନ', qty: 1, price: 10 },
+        { id: 64, type: 'Misc_DTH', name: 'ସାମ୍ପୋ', qty: 5, price: 1 },
+        { id: 65, type: 'Toil_Girls', name: 'ଡି.ଟି.ଏଚ୍.', qty: 1, price: 14 },
+        { id: 66, type: 'Toil_Girls', name: 'ନଡ଼ିଆ ତେଲ', qty: 1, price: 20 },
+        { id: 67, type: 'Toil_Girls', name: 'ପେଷ୍ଟ', qty: 1, price: 10 },
+        { id: 68, type: 'Toil_Girls', name: 'ବ୍ରସ', qty: 1, price: 10 },
+        { id: 69, type: 'Toil_Girls', name: 'ପାଉଡ଼ର', qty: 1, price: 20 },
+        { id: 70, type: 'Toil_Girls', name: 'କ୍ରିମ', qty: 1, price: 20 },
+        { id: 71, type: 'Toil_Girls', name: 'ସର୍ଫ', qty: 1, price: 20 },
+        { id: 72, type: 'Sanit.', name: 'ସାନିଟେସନ', qty: 1, price: 55 },
+        { id: 73, type: 'Kitc. Man', name: 'କିଚେନ୍ ମ୍ୟାନେଜମେନ୍ଟ, ଟ୍ରାନ୍ସପୋର୍ଟ', qty: 1, price: 40 }
+      ];
+
+      // 7 Stock Merge Pairs -> 54 Merged Stock Items
+      const STOCK_MERGE_PAIRS = [
+        { primaryId: 5, secondaryId: 6, mergedName: 'ତେଲ' },
+        { primaryId: 25, secondaryId: 26, mergedName: 'ପିଆଜ' },
+        { primaryId: 29, secondaryId: 30, mergedName: 'ଅଦା' },
+        { primaryId: 31, secondaryId: 32, mergedName: 'ରସୁଣ' },
+        { primaryId: 27, secondaryId: 28, mergedName: 'ଟମାଟ' },
+        { primaryId: 33, secondaryId: 34, mergedName: 'ଆଳୁ' },
+        { primaryId: 20, secondaryId: 60, mergedName: 'ମଟର' }
       ];
 
       const DEFAULT_MENU = [
@@ -789,8 +1044,7 @@
           stockDate: getTodayStr(),
           autoCalcDays: false,
           monthLocked: false,
-          unlockedDates: {},
-          unlockRequests: {},
+          pastDayApprovals: {}, // APK-exact schema: { "YYYY-MM-DD": { dateStr, status: "requested"|"approved", ... } }
           dailyAttendance: {},
           stockLedger: {},
           school: {
@@ -798,7 +1052,7 @@
             address: 'KENDUA, RANPUR, NAYAGARH, 752023',
             district: 'Nayagarh',
             weoBlock: 'Ranpur',
-            resolution: 'Vide Resolution No. 28834/SSD, Bhubaneswar Dated 27.11.2025, ST & SC Dev. Dept., Govt. of Odisha.'
+            resolution: 'Vide Resolution No. 28834/SSD, Bhubaneswar Dated 27.11.2025 of Commissioner-cum-Secretary, ST & SC Development, M & BCW Department Govt. of Odisha.'
           },
           rates: {
             ceiling: isBoys ? 1600 : 1700,
@@ -809,12 +1063,15 @@
             sanitation: 55,
             kitchen: 40,
             toiletries: isBoys ? 0 : 100,
-            riceRate: 1
+            riceRate: 1,
+            kathaStd: 90
           },
           foodExtras: { chickenQty: 13.5, chickenRate: 200, kathaBundles: 6, kathaRate: 480, customItems: [] },
           boarders: JSON.parse(JSON.stringify(DEFAULT_BOARDERS)),
           groceryVoucher: JSON.parse(JSON.stringify(DEFAULT_GROCERY)),
-          budgetArticles: JSON.parse(JSON.stringify(DEFAULT_BUDGET)),
+          nonFoodVouchers: JSON.parse(JSON.stringify(DEFAULT_NON_FOOD)),
+          budgetArticles: JSON.parse(JSON.stringify(DEFAULT_BUDGET_FOOD)),
+          fixedItems: JSON.parse(JSON.stringify(DEFAULT_FIXED_ITEMS)),
           menu: JSON.parse(JSON.stringify(DEFAULT_MENU))
         };
       }
@@ -823,15 +1080,25 @@
       function loadState(hostelType) {
         try {
           const raw = localStorage.getItem(STORAGE_PREFIX + hostelType);
-          if (raw) return Object.assign(createDefaultState(hostelType), JSON.parse(raw));
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const def = createDefaultState(hostelType);
+            const merged = Object.assign(def, parsed);
+            if (!merged.nonFoodVouchers) merged.nonFoodVouchers = def.nonFoodVouchers;
+            if (!merged.fixedItems) merged.fixedItems = def.fixedItems;
+            if (!merged.pastDayApprovals) merged.pastDayApprovals = {};
+            return merged;
+          }
         } catch (e) {}
         return createDefaultState(hostelType);
       }
 
       let state = loadState(currentHostel);
       let activeMainTab = 'pms';
-      let activePmsSub = 'rollcall';
+      let activePmsSub = 'sheet'; // Fix #6: Asst. Supdt default is PMS Calculation Sheet
       let activeBudgetCat = 'ALL';
+      let budgetEditMode = false;
+      let menuEditMode = false;
       let activeStockStep = 'opening';
       let toastTimer = null;
 
@@ -846,20 +1113,28 @@
       function saveState(pushCloud = true) {
         try {
           localStorage.setItem('pms_active_hostel', state.hostelType);
-          const serialized = JSON.stringify(state);
-          localStorage.setItem(STORAGE_PREFIX + state.hostelType, serialized);
-          if (pushCloud && window.pushKenduaMonth) {
+          localStorage.setItem(STORAGE_PREFIX + state.hostelType, JSON.stringify(state));
+          if (pushCloud && !window.pmsOfflineMode && window.pushKenduaMonth) {
             window.pushKenduaMonth(
               state.hostelType,
               state.month,
               {
                 boarders: state.boarders,
                 dailyAttendance: state.dailyAttendance,
-                unlockedDates: state.unlockedDates,
-                unlockRequests: state.unlockRequests,
+                pastDayApprovals: state.pastDayApprovals,
                 monthLocked: state.monthLocked
               },
-              { pmsWebState: serialized }
+              {
+                school: state.school,
+                rates: state.rates,
+                foodExtras: state.foodExtras,
+                groceryVoucher: state.groceryVoucher,
+                nonFoodVouchers: state.nonFoodVouchers,
+                budgetArticles: state.budgetArticles,
+                fixedItems: state.fixedItems,
+                stockLedger: state.stockLedger,
+                menu: state.menu
+              }
             );
           }
         } catch (e) {}
@@ -870,14 +1145,15 @@
         return new Date(y, m, 0).getDate();
       }
 
-      function formatMonthUpper(mStr) {
+      function formatMonthHeading(mStr) {
         const [y, m] = (mStr || getTodayMonth()).split('-').map(Number);
-        const names = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+        const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
         return `${names[(m || 1) - 1]}-${y}`;
       }
 
+      function formatMonthUpper(mStr) { return formatMonthHeading(mStr).toUpperCase(); }
       function fmtINR(n) { return (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
-
+      function fmt2(n) { return (Number(n) || 0).toFixed(2); }
       function escapeHtml(s) {
         return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       }
@@ -895,6 +1171,15 @@
         if (Math.floor(r/1000)) { p.push(two(Math.floor(r/1000)) + ' Thousand'); r %= 1000; }
         if (r) p.push(three(r));
         return 'Rupees ' + p.join(' ') + ' Only';
+      }
+
+      function getMergedStockItems() {
+        const secIds = new Set(STOCK_MERGE_PAIRS.map(p => p.secondaryId));
+        const priMap = {};
+        STOCK_MERGE_PAIRS.forEach(p => { priMap[p.primaryId] = p.mergedName; });
+        return state.budgetArticles
+          .filter(a => !secIds.has(a.id))
+          .map(a => ({ id: a.id, name: priMap[a.id] || a.name, unit: a.unit || 'kg', type: a.type }));
       }
 
       function isPresentOnDate(dateStr, boarderId) {
@@ -951,6 +1236,8 @@
         const totals = sum(rows);
         const stSum = sum(rows.filter(x => x.caste === 'ST'));
         const scSum = sum(rows.filter(x => x.caste === 'SC'));
+        const miscExp = totals.active * (r.miscPart || 35);
+        const dthOnlyExp = totals.dth - miscExp;
         const nonFood = totals.dth + totals.san + totals.kit + totals.toil;
         const balMealTiffin = totals.totalExp - nonFood;
         const riceQty = totals.days * 0.5;
@@ -962,30 +1249,401 @@
         const groceryTarget = balMealTiffin - foodDed;
         const groceryActual = Math.round(state.groceryVoucher.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0) * 100) / 100;
 
-        return { dim, mealBudget, ratePerMeal, ratePerTiffin, rows, totals, stSum, scSum, nonFood, balMealTiffin, riceQty, riceAmt, chickenAmt, kathaAmt, foodDed, groceryTarget, groceryActual };
+        return { dim, mealBudget, ratePerMeal, ratePerTiffin, rows, totals, stSum, scSum, miscExp, dthOnlyExp, nonFood, balMealTiffin, riceQty, riceAmt, chickenAmt, kathaAmt, foodDed, groceryTarget, groceryActual };
       }
 
-      // ---------- RENDER TOP PERMISSIONS BANNER (ASST. SUPDT) ----------
+      // ---------- OFFICIAL GOVERNMENT PRINT / PDF ENGINE (FIX #7 — 1:1 APK PARITY) ----------
+      function buildPmsPagesHtml(calc, orientation, rowsPerPage) {
+        const isBoys = state.hostelType === 'boys';
+        const genderUpper = isBoys ? 'BOYS' : 'GIRLS';
+        const genderTitle = isBoys ? 'BOY' : 'GIRL';
+        const r = state.rates;
+        const mHeading = formatMonthHeading(state.month);
+        const formulaLine = `Meal Amount for the Month=${fmt2(r.ceiling)}-(Tiffin/Breakfast ${fmt2(r.tiffin)}+ DTH & Misc. Exp. ${fmt2(r.dthMisc)}+ Sanitation ${fmt2(r.sanitation)}+ Kitchen Mng. ${fmt2(r.kitchen)}+ Toiletries(${genderTitle}) ${fmt2(r.toiletries)})=${fmt2(calc.mealBudget)}`;
+
+        const rpp = rowsPerPage >= 999 ? Math.max(1, calc.rows.length) : Math.max(8, rowsPerPage || 20);
+        const chunks = [];
+        for (let i = 0; i < calc.rows.length; i += rpp) chunks.push(calc.rows.slice(i, i + rpp));
+        if (!chunks.length) chunks.push([]);
+        const totalPages = chunks.length;
+
+        const vth = txt => `<th class="align-bottom pb-1" style="height:68px;"><div class="print-vtext font-bold">${txt}</div></th>`;
+
+        return chunks.map((chunk, idx) => {
+          const isLast = idx === totalPages - 1;
+          const rowsHtml = chunk.map(row => `
+            <tr>
+              <td class="text-center">${row.sl}</td>
+              <td class="text-left font-medium whitespace-nowrap">${escapeHtml(row.name)}</td>
+              <td class="text-center">${escapeHtml(row.class)}</td>
+              <td class="text-center">${escapeHtml(row.caste)}</td>
+              <td class="text-center">${row.days}</td>
+              <td class="text-right">${fmt2(row.meals)}</td>
+              <td class="text-right">${row.active ? fmt2(calc.ratePerMeal) : '0.00'}</td>
+              <td class="text-right">${row.active ? fmt2(calc.ratePerTiffin) : '0.00'}</td>
+              <td class="text-right">${fmt2(row.mealPrice)}</td>
+              <td class="text-right">${fmt2(row.tiffinPrice)}</td>
+              <td class="text-right">${fmt2(row.dth)}</td>
+              <td class="text-right">${fmt2(row.san)}</td>
+              <td class="text-right">${fmt2(row.kit)}</td>
+              <td class="text-right">${fmt2(row.toil)}</td>
+              <td class="text-right font-bold">${fmt2(row.totalExp)}</td>
+              <td class="text-right font-bold">${fmt2(row.unspent)}</td>
+            </tr>`).join('');
+
+          const t = calc.totals;
+          const totalRowHtml = isLast ? `
+            <tr class="font-bold" style="background:#f1f5f9;">
+              <td></td>
+              <td class="text-left">TOTAL</td>
+              <td></td><td></td>
+              <td class="text-center">${t.days}</td>
+              <td class="text-right">${t.meals}</td>
+              <td></td><td></td>
+              <td class="text-right">${fmt2(t.mealPrice)}</td>
+              <td class="text-right">${fmt2(t.tiffinPrice)}</td>
+              <td class="text-right">${fmt2(t.dth)}</td>
+              <td class="text-right">${fmt2(t.san)}</td>
+              <td class="text-right">${fmt2(t.kit)}</td>
+              <td class="text-right">${fmt2(t.toil)}</td>
+              <td class="text-right">${fmt2(t.totalExp)}</td>
+              <td class="text-right">${fmt2(t.unspent)}</td>
+            </tr>` : '';
+
+          const footerHtml = isLast ? `
+            <div style="text-align:right;font-weight:700;font-size:10px;margin-top:6px;">${escapeHtml(numberToWords(t.totalExp))}</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font-size:9.5px;">
+              <div>
+                <div style="font-weight:700;">Memo No. ................................. / Dt. .................................</div>
+                <div style="margin-top:4px;padding-left:28px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
+              </div>
+              <div style="text-align:center;font-weight:700;min-width:170px;">
+                <div>Headmaster</div>
+                <div>${escapeHtml(state.school.name)}</div>
+                <div>Dist.-${escapeHtml(state.school.district)}</div>
+              </div>
+            </div>` : '';
+
+          return `
+            <div class="${!isLast ? 'print-page-break' : ''}" style="padding:2px;">
+              <div style="border:1.5px solid #000;margin-bottom:4px;">
+                <div style="text-align:center;font-weight:800;font-size:12px;padding:4px;border-bottom:1px solid #000;">
+                  P.M.S. CALCULATION SHEET FOR ${genderUpper} BOARDERS OF ${escapeHtml(state.school.name.toUpperCase())}
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #000;font-size:10px;font-weight:700;">
+                  <div style="background:#dcfce7;padding:3px 10px;border-right:1px solid #000;min-width:140px;">${escapeHtml(mHeading)}</div>
+                  <div style="text-align:center;flex:1;padding:3px 6px;">${escapeHtml(state.school.address)}</div>
+                  <div style="background:#dcfce7;padding:3px 10px;border-left:1px solid #000;min-width:120px;text-align:right;">Days in Month:- ${calc.dim}</div>
+                </div>
+                <div style="text-align:center;font-size:8.5px;padding:3px 6px;line-height:1.3;">
+                  <div style="font-weight:700;">${escapeHtml(formulaLine)}</div>
+                  <div>${escapeHtml(state.school.resolution)}</div>
+                </div>
+              </div>
+
+              <table class="official-print-table tabular-nums">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="width:24px;">Sl.<br/>No.</th>
+                    <th rowspan="2" style="min-width:130px;">Name of the<br/>Boarders</th>
+                    ${vth('Class').replace('<th ', '<th rowspan="2" ')}
+                    ${vth('Caste').replace('<th ', '<th rowspan="2" ')}
+                    ${vth('No. of days<br/>Present').replace('<th ', '<th rowspan="2" ')}
+                    ${vth('No. of Meals<br/>Consumed').replace('<th ', '<th rowspan="2" ')}
+                    ${vth('Rate Per Meal').replace('<th ', '<th rowspan="2" ')}
+                    ${vth('Rate Per Tiffin<br/>Per Day').replace('<th ', '<th rowspan="2" ')}
+                    <th colspan="6" class="text-center font-bold" style="padding:3px;">VARIOUS EXPENDITURE FOR THE MONTH</th>
+                    <th rowspan="2" style="width:62px;font-size:8px;line-height:1.15;">TOTAL<br/>EXPENDITURE<br/>INCURRED<br/>DURING THE<br/>MONTH</th>
+                    <th rowspan="2" style="width:52px;font-size:8.5px;">Unspent<br/>Amount</th>
+                  </tr>
+                  <tr>
+                    ${vth('MEAL PRICE')}
+                    ${vth('TIFFIN PRICE')}
+                    ${vth('DTH & MISC.')}
+                    ${vth('SANITATION')}
+                    ${vth('KITCHEN<br/>MANAGEMENT')}
+                    ${vth(`TOILETRIES<br/>ETC.(${genderTitle})`)}
+                  </tr>
+                  <tr style="font-size:8.5px;font-weight:700;text-align:center;">
+                    ${Array.from({length:16}, (_,n)=>`<td>${n+1}</td>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                  ${totalRowHtml}
+                </tbody>
+              </table>
+              ${footerHtml}
+              <div style="text-align:center;font-size:8.5px;color:#334155;margin-top:8px;">Page ${idx+1} of ${totalPages}</div>
+            </div>`;
+        }).join('');
+      }
+
+      function buildAbstractPageHtml(calc) {
+        const isBoys = state.hostelType === 'boys';
+        const genderUpper = isBoys ? 'BOYS' : 'GIRLS';
+        const mUpper = formatMonthUpper(state.month);
+        const row = (lbl, g, bold) => `
+          <tr style="${bold ? 'font-weight:700;background:#f1f5f9;' : ''}">
+            <td class="text-left">${lbl}</td>
+            <td class="text-center">${g.boarders}</td>
+            <td class="text-center">${g.active}</td>
+            <td class="text-center">${g.days}</td>
+            <td class="text-center">${g.meals}</td>
+            <td class="text-right">${fmt2(g.mealPrice)}</td>
+            <td class="text-right">${fmt2(g.tiffinPrice)}</td>
+            <td class="text-right">${fmt2(g.dth)}</td>
+            <td class="text-right">${fmt2(g.san)}</td>
+            <td class="text-right">${fmt2(g.kit)}</td>
+            <td class="text-right">${fmt2(g.toil)}</td>
+            <td class="text-right font-bold">${fmt2(g.totalExp)}</td>
+            <td class="text-right font-bold">${fmt2(g.unspent)}</td>
+          </tr>`;
+
+        return `
+          <div style="padding:4px;">
+            <div style="border:1.5px solid #000;text-align:center;padding:6px;margin-bottom:8px;">
+              <div style="font-weight:800;font-size:13px;">ABSTRACT OF P.M.S. CALCULATION OF ST/SC ${genderUpper} BOARDERS FOR ${escapeHtml(mUpper)}</div>
+              <div style="font-size:10.5px;font-weight:700;margin-top:2px;">${escapeHtml(state.school.name.toUpperCase())}, ${escapeHtml(state.school.address)}</div>
+              <div style="font-size:9px;margin-top:2px;">${escapeHtml(state.school.resolution)}</div>
+            </div>
+            <table class="official-print-table tabular-nums" style="font-size:10.5px;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th class="text-left">Category</th>
+                  <th>Total</th><th>Active</th><th>Days</th><th>Meals</th>
+                  <th>Meal (₹)</th><th>Tiffin (₹)</th><th>DTH/Misc</th><th>Sanit.</th><th>Kitchen</th><th>Toil.</th>
+                  <th>Total Exp. (₹)</th><th>Unspent (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${row(`ST ${genderUpper}`, calc.stSum)}
+                ${row(`SC ${genderUpper}`, calc.scSum)}
+                ${row('GRAND TOTAL', calc.totals, true)}
+              </tbody>
+            </table>
+            <div style="margin-top:10px;font-weight:700;font-size:11px;text-align:center;border:1px solid #000;padding:5px;background:#ecfdf5;">
+              ${escapeHtml(numberToWords(calc.totals.totalExp))}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:32px;font-size:10px;">
+              <div>
+                <div style="font-weight:700;">Memo No. ................................. / Dt. .................................</div>
+                <div style="margin-top:4px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
+              </div>
+              <div style="text-align:center;font-weight:700;min-width:180px;">
+                <div>Headmaster</div>
+                <div>${escapeHtml(state.school.name)}</div>
+                <div>Dist.-${escapeHtml(state.school.district)}</div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function buildVoucherPagesHtml(calc, cfg) {
+        const list = cfg.onlyNonZero ? state.groceryVoucher.filter(it => (Number(it.qty)||0) > 0) : state.groceryVoucher;
+        const half = Math.ceil(list.length / 2);
+        const left = list.slice(0, half);
+        const right = list.slice(half);
+        let rowsHtml = '';
+        for (let i = 0; i < half; i++) {
+          const l = left[i], r = right[i];
+          const lt = l ? (Number(l.qty)||0)*(Number(l.rate)||0) : 0;
+          const rt = r ? (Number(r.qty)||0)*(Number(r.rate)||0) : 0;
+          rowsHtml += `
+            <tr>
+              <td class="text-center">${l ? i+1 : ''}</td>
+              <td class="text-left">${l ? escapeHtml(l.product) : ''}</td>
+              <td class="text-center">${l ? l.qty : ''}</td>
+              <td class="text-right">${l ? fmt2(l.rate) : ''}</td>
+              <td class="text-right font-bold">${l ? fmt2(lt) : ''}</td>
+              <td class="text-center">${r ? half+i+1 : ''}</td>
+              <td class="text-left">${r ? escapeHtml(r.product) : ''}</td>
+              <td class="text-center">${r ? r.qty : ''}</td>
+              <td class="text-right">${r ? fmt2(r.rate) : ''}</td>
+              <td class="text-right font-bold">${r ? fmt2(rt) : ''}</td>
+            </tr>`;
+        }
+
+        let html = `
+          <div class="${cfg.includeNonFoodGrid ? 'print-page-break' : ''}">
+            <div style="border:1.5px solid #000;padding:5px;text-align:center;margin-bottom:6px;">
+              <div style="font-weight:800;font-size:12px;">GROCERY &amp; VEGETABLE VOUCHER-1 (ODIA) — ${escapeHtml(formatMonthUpper(state.month))}</div>
+              <div style="font-size:10px;font-weight:700;">${escapeHtml(state.school.name)}, ${escapeHtml(state.school.address)}</div>
+              <div style="font-size:9.5px;margin-top:2px;">Target Net Balance: ₹${fmt2(calc.groceryTarget)} &nbsp;|&nbsp; Voucher Total: ₹${fmt2(calc.groceryActual)}</div>
+            </div>
+            <table class="official-print-table tabular-nums">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th>Sl</th><th class="text-left">ଦ୍ରବ୍ୟ (Product)</th><th>Qty</th><th>Rate</th><th>Total</th>
+                  <th>Sl</th><th class="text-left">ଦ୍ରବ୍ୟ (Product)</th><th>Qty</th><th>Rate</th><th>Total</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+              <tfoot>
+                <tr style="font-weight:700;background:#ecfdf5;">
+                  <td colspan="9" class="text-right">VOUCHER-1 GRAND TOTAL (₹)</td>
+                  <td class="text-right">${fmt2(calc.groceryActual)}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <div style="text-align:right;font-weight:700;font-size:10px;margin-top:6px;">${escapeHtml(numberToWords(calc.groceryActual))}</div>
+          </div>`;
+
+        if (cfg.includeNonFoodGrid) {
+          const groups = [
+            { title: 'DTH & Misc. Voucher', items: state.nonFoodVouchers.dthMisc || [] },
+            { title: state.hostelType === 'boys' ? 'Toiletries Voucher (N/A)' : 'Toiletries Voucher (Girls)', items: state.nonFoodVouchers.toiletries || [] },
+            { title: 'Sanitation Voucher', items: state.nonFoodVouchers.sanitation || [] },
+            { title: 'Kitchen Mng. & Transport Voucher', items: state.nonFoodVouchers.kitchen || [] }
+          ];
+          const cardsHtml = groups.map(g => {
+            const sum = g.items.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0);
+            return `
+              <div style="border:1px solid #000;padding:4px;">
+                <div style="font-weight:800;font-size:10px;background:#f1f5f9;padding:3px;border-bottom:1px solid #000;">${g.title} — Total: ₹${fmt2(sum)}</div>
+                <table class="official-print-table tabular-nums">
+                  <thead><tr><th class="text-left">Item</th><th>Qty</th><th>Rate</th><th>Amt</th></tr></thead>
+                  <tbody>
+                    ${g.items.map(it => `<tr><td class="text-left">${escapeHtml(it.product)}</td><td class="text-center">${it.qty}</td><td class="text-right">${fmt2(it.rate)}</td><td class="text-right font-bold">${fmt2((Number(it.qty)||0)*(Number(it.rate)||0))}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>`;
+          }).join('');
+
+          html += `
+            <div>
+              <div style="border:1.5px solid #000;padding:5px;text-align:center;margin-bottom:6px;font-weight:800;font-size:12px;">
+                EXPENDITURE RECONCILIATION &amp; NON-FOOD VOUCHERS — ${escapeHtml(formatMonthUpper(state.month))}
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${cardsHtml}</div>
+            </div>`;
+        }
+        return html;
+      }
+
+      function buildBudgetPagesHtml(cfg) {
+        const items = state.budgetArticles;
+        const fixed = state.fixedItems;
+        const foodTotal = items.reduce((s, a) => s + (Number(a.days)||0)*(Number(a.price)||0)*(Number(a.qtyPerHead)||0), 0);
+        const fixedTotal = fixed.reduce((s, f) => s + (Number(f.qty)||0)*(Number(f.price)||0), 0);
+        const rows = items.map((a, i) => {
+          const ph = (Number(a.days)||0)*(Number(a.price)||0)*(Number(a.qtyPerHead)||0);
+          return `<tr><td class="text-center">${i+1}</td><td class="text-center">${escapeHtml(a.type)}</td><td class="text-left">${escapeHtml(a.name)}</td><td class="text-center">${a.days}</td><td class="text-right">${fmt2(a.price)}</td><td class="text-center">${a.qtyPerHead}</td><td class="text-right font-bold">${fmt2(ph)}</td></tr>`;
+        }).join('');
+        const fRows = fixed.map((f, i) => `<tr><td class="text-center">${i+1}</td><td class="text-center">${escapeHtml(f.type)}</td><td class="text-left">${escapeHtml(f.name)}</td><td class="text-center">${f.qty}</td><td class="text-right">${fmt2(f.price)}</td><td class="text-right font-bold">${fmt2((Number(f.qty)||0)*(Number(f.price)||0))}</td></tr>`).join('');
+        return `
+          <div style="font-size:${cfg.layout === '1-page' ? '8px' : '9.5px'};">
+            <div style="border:1.5px solid #000;padding:4px;text-align:center;margin-bottom:5px;">
+              <div style="font-weight:800;font-size:12px;">PER HEAD DIETARY BUDGET — ${escapeHtml(state.school.name.toUpperCase())} (${escapeHtml(formatMonthUpper(state.month))})</div>
+              <div style="font-size:9.5px;">Food Total: ₹${fmt2(foodTotal)} &nbsp;|&nbsp; Fixed/Misc Total: ₹${fmt2(fixedTotal)} &nbsp;|&nbsp; Grand Total/Head: ₹${fmt2(foodTotal + fixedTotal)}</div>
+            </div>
+            <table class="official-print-table tabular-nums">
+              <thead><tr style="background:#f1f5f9;"><th>Sl</th><th>Type</th><th class="text-left">Article (Odia)</th><th>Days</th><th>Price</th><th>Qty/Head</th><th>Per Head (₹)</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <div class="${cfg.layout === '2-page' ? 'print-page-break' : ''}"></div>
+            <div style="font-weight:800;font-size:10px;margin:6px 0 3px;">FIXED, MISC &amp; TOILETRIES (12 ITEMS)</div>
+            <table class="official-print-table tabular-nums">
+              <thead><tr style="background:#f1f5f9;"><th>Sl</th><th>Category</th><th class="text-left">Item</th><th>Qty</th><th>Rate</th><th>Per Head (₹)</th></tr></thead>
+              <tbody>${fRows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      function buildStockPagesHtml(cfg) {
+        const items = getMergedStockItems();
+        const start = Math.max(1, parseInt(cfg.startDay, 10) || 1);
+        const end = Math.min(getDaysInMonth(state.month), parseInt(cfg.endDay, 10) || getDaysInMonth(state.month));
+        const filtered = cfg.hideZeroItems ? items.filter(it => {
+          for (let d = start; d <= end; d++) {
+            const ds = `${state.month}-${String(d).padStart(2,'0')}`;
+            const rec = (state.stockLedger[ds] || {})[it.id];
+            if (rec && ((Number(rec.opening)||0)+(Number(rec.received)||0)+(Number(rec.consumed)||0) > 0)) return true;
+          }
+          return false;
+        }) : items;
+
+        const useItems = filtered.length ? filtered : items.slice(0, 15);
+        let bodyRows = '';
+        for (let d = start; d <= end; d++) {
+          const ds = `${state.month}-${String(d).padStart(2,'0')}`;
+          const ledger = state.stockLedger[ds] || {};
+          const dowIdx = (new Date(ds + 'T00:00:00').getDay() + 6) % 7;
+          const mDay = state.menu[dowIdx] || state.menu[0];
+          const metricRow = (lbl, fn) => `<tr>${lbl === 'Open' ? `<td rowspan="4" class="text-center font-bold">${d}</td>` : ''}${lbl === 'Open' && cfg.includeMenuColumn ? `<td rowspan="4" style="font-size:7.5px;max-width:90px;">${escapeHtml(mDay.day)}</td>` : ''}<td class="font-bold">${lbl}</td>${useItems.map(it => `<td class="text-center">${fn(ledger[it.id] || {opening:0,received:0,consumed:0})}</td>`).join('')}</tr>`;
+          bodyRows += metricRow('Open', r => r.opening || 0)
+            + metricRow('Recv', r => r.received || 0)
+            + metricRow('Cons', r => r.consumed || 0)
+            + metricRow('Clos', r => Math.round(((Number(r.opening)||0)+(Number(r.received)||0)-(Number(r.consumed)||0))*100)/100);
+        }
+
+        return `
+          <div>
+            <div style="border:1.5px solid #000;padding:4px;text-align:center;margin-bottom:5px;font-weight:800;font-size:11px;">
+              ${escapeHtml(state.school.name.toUpperCase())} — 4-ROW DAILY STOCK REGISTER (${escapeHtml(formatMonthHeading(state.month))} • Day ${start} to ${end})
+            </div>
+            <table class="official-print-table tabular-nums" style="font-size:8px;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th>Day</th>${cfg.includeMenuColumn ? '<th>Day/Menu</th>' : ''}<th>Row</th>
+                  ${useItems.map(it => `<th style="height:60px;"><div class="print-vtext">${escapeHtml(it.name)}</div></th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      function triggerOfficialPrint(jobKind, cfg = {}) {
+        const calc = computeAll();
+        const portal = document.getElementById('official-print-portal');
+        const orient = cfg.orientation === 'portrait' ? 'portrait' : 'landscape';
+        document.getElementById('dynamicPageOrientation').textContent = `@page { size: A4 ${orient}; margin: 7mm; }`;
+
+        let html = '';
+        if (jobKind === 'pms') {
+          html = buildPmsPagesHtml(calc, orient, cfg.rowsPerPage || 20);
+        } else if (jobKind === 'pms-abstract') {
+          html = buildPmsPagesHtml(calc, orient, cfg.rowsPerPage || 20)
+            + '<div class="print-page-break"></div>'
+            + buildAbstractPageHtml(calc);
+        } else if (jobKind === 'abstract') {
+          html = buildAbstractPageHtml(calc);
+        } else if (jobKind === 'voucher') {
+          html = buildVoucherPagesHtml(calc, cfg);
+        } else if (jobKind === 'budget') {
+          html = buildBudgetPagesHtml(cfg);
+        } else if (jobKind === 'stock') {
+          html = buildStockPagesHtml(cfg);
+        }
+
+        portal.innerHTML = html;
+        document.body.classList.add('portal-printing');
+        setTimeout(() => {
+          window.print();
+          setTimeout(() => document.body.classList.remove('portal-printing'), 400);
+        }, 120);
+      }
+
+      // ---------- UI RENDERING ----------
       function renderAsstPermissionsBanner() {
         const banner = document.getElementById('asstPermissionsBanner');
         const listEl = document.getElementById('asstPermList');
         const countEl = document.getElementById('asstPermCount');
         if (!banner || !listEl) return;
 
-        const reqs = Object.keys(state.unlockRequests || {}).filter(d => state.unlockRequests[d]);
-        const unlocked = Object.keys(state.unlockedDates || {}).filter(d => state.unlockedDates[d]);
-        const allDates = Array.from(new Set([...reqs, ...unlocked])).sort().reverse();
-
+        const approvals = state.pastDayApprovals || {};
+        const allDates = Object.keys(approvals).filter(d => approvals[d] && (approvals[d].status === 'requested' || approvals[d].status === 'approved')).sort().reverse();
         countEl.textContent = allDates.length;
         banner.classList.toggle('hidden', allDates.length === 0);
-        if (allDates.length === 0) return;
+        if (!allDates.length) return;
 
         listEl.innerHTML = allDates.map(d => {
-          const isUnlocked = Boolean(state.unlockedDates && state.unlockedDates[d]);
+          const isApproved = approvals[d].status === 'approved';
           return `
             <div class="inline-flex items-center gap-2 bg-white border border-amber-200 rounded-full px-3 py-1.5 shadow-sm text-xs">
               <span class="font-extrabold text-slate-800">${escapeHtml(d)}</span>
-              ${isUnlocked
+              ${isApproved
                 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Unlocked</span>
                    <button type="button" data-perm-revoke="${escapeHtml(d)}" class="px-2.5 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px]">Revoke</button>`
                 : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">Pending</span>
@@ -997,8 +1655,9 @@
 
       function renderRollCall() {
         const dim = getDaysInMonth(state.month);
+        const today = getTodayStr();
         if (!state.rollCallDate || !state.rollCallDate.startsWith(state.month)) {
-          state.rollCallDate = state.month === getTodayMonth() ? getTodayStr() : `${state.month}-01`;
+          state.rollCallDate = state.month === getTodayMonth() ? today : `${state.month}-01`;
         }
         const dateInp = document.getElementById('rcDateInput');
         dateInp.min = `${state.month}-01`;
@@ -1011,24 +1670,30 @@
         copyBtn.disabled = dayNum <= 1;
 
         const isMatron = document.body.classList.contains('matron-mode');
-        const isPastDate = state.rollCallDate < getTodayStr();
-        const isUnlocked = Boolean(state.unlockedDates && state.unlockedDates[state.rollCallDate]);
-        const isLockedForMatron = isMatron && isPastDate && !isUnlocked;
+        const isPastDate = state.rollCallDate < today;
+        const isFutureDate = state.rollCallDate > today;
+        const approvalEntry = (state.pastDayApprovals || {})[state.rollCallDate];
+        const isApproved = approvalEntry && approvalEntry.status === 'approved';
+        const isRequested = approvalEntry && approvalEntry.status === 'requested';
 
-        const lockBanner = document.getElementById('matronLockBanner');
-        lockBanner.classList.toggle('hidden', !isLockedForMatron);
-        if (isLockedForMatron) {
-          const requested = Boolean(state.unlockRequests && state.unlockRequests[state.rollCallDate]);
+        const isPastLocked = isMatron && isPastDate && !isApproved;
+        const isFutureLocked = isMatron && isFutureDate;
+        const isEditingBlocked = isPastLocked || isFutureLocked || state.monthLocked;
+
+        document.getElementById('matronLockBanner').classList.toggle('hidden', !isPastLocked);
+        document.getElementById('matronFutureBanner').classList.toggle('hidden', !isFutureLocked);
+        if (isPastLocked) {
           document.getElementById('matronLockText').textContent = `Past date (${state.rollCallDate}) is locked. You need Asst. Supdt permission to edit it.`;
-          const reqBtn = document.getElementById('btnRequestPermission');
-          reqBtn.textContent = requested ? 'Permission Requested (Waiting for Asst. Supdt)' : 'Request Asst. Supdt Permission';
+          document.getElementById('btnRequestPermission').textContent = isRequested
+            ? 'Permission Requested (Waiting for Asst. Supdt)'
+            : 'Request Asst. Supdt Permission';
         }
-        document.getElementById('rcActionRow').classList.toggle('hidden', isLockedForMatron);
+        document.getElementById('rcActionRow').classList.toggle('hidden', isPastLocked || isFutureLocked);
 
         const allowBtn = document.getElementById('btnAllowMatronEdit');
         if (allowBtn) {
-          allowBtn.textContent = isUnlocked ? 'Lock Past Date for Matron' : 'Allow Matron Edit';
-          allowBtn.className = isUnlocked
+          allowBtn.textContent = isApproved ? 'Lock Past Date for Matron' : 'Allow Matron Edit';
+          allowBtn.className = isApproved
             ? 'asst-only px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold'
             : 'asst-only px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold';
         }
@@ -1046,7 +1711,7 @@
           const p = isPresentOnDate(state.rollCallDate, b.id);
           const roll = getMonthRollCount(b.id);
           return `
-            <div data-rc-id="${b.id}" class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${p ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-white'} shadow-sm ${isLockedForMatron || state.monthLocked ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer hover:border-teal-400'} select-none transition">
+            <div data-rc-id="${b.id}" class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${p ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-white'} shadow-sm ${isEditingBlocked ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer hover:border-teal-400'} select-none transition">
               <div class="min-w-0">
                 <div class="text-sm font-bold text-slate-900 truncate">${b.sl}. ${escapeHtml(b.name)}</div>
                 <div class="text-xs text-slate-500 mt-0.5">Cls ${escapeHtml(b.class)} &bull; ${escapeHtml(b.caste)} &bull; Month Roll: <strong class="text-slate-700">${roll}d</strong></div>
@@ -1061,8 +1726,8 @@
         document.getElementById('kpiTotal').textContent = calc.totals.boarders;
         document.getElementById('kpiMeals').textContent = fmtINR(calc.totals.meals);
         document.getElementById('kpiDays').textContent = fmtINR(calc.totals.days);
-        document.getElementById('kpiMealRate').textContent = '₹' + calc.ratePerMeal.toFixed(2);
-        document.getElementById('kpiTiffinRate').textContent = '₹' + calc.ratePerTiffin.toFixed(2);
+        document.getElementById('kpiMealRate').textContent = '₹' + fmt2(calc.ratePerMeal);
+        document.getElementById('kpiTiffinRate').textContent = '₹' + fmt2(calc.ratePerTiffin);
         document.getElementById('kpiTotalExp').textContent = '₹' + fmtINR(calc.totals.totalExp);
         document.getElementById('kpiUnspent').textContent = '₹' + fmtINR(calc.totals.unspent);
 
@@ -1080,8 +1745,8 @@
             <td class="text-center">${escapeHtml(r.caste)}</td>
             <td class="text-center"><input type="number" min="0" max="${calc.dim}" value="${r.days}" data-pms-days="${r.id}" class="input-cell" ${state.monthLocked ? 'disabled' : ''} /></td>
             <td class="text-center">${r.meals}</td>
-            <td class="text-right text-slate-500">${r.active ? calc.ratePerMeal.toFixed(2) : '0.00'}</td>
-            <td class="text-right text-slate-500">${r.active ? calc.ratePerTiffin.toFixed(2) : '0.00'}</td>
+            <td class="text-right text-slate-500">${r.active ? fmt2(calc.ratePerMeal) : '0.00'}</td>
+            <td class="text-right text-slate-500">${r.active ? fmt2(calc.ratePerTiffin) : '0.00'}</td>
             <td class="text-right">${fmtINR(r.mealPrice)}</td>
             <td class="text-right">${fmtINR(r.tiffinPrice)}</td>
             <td class="text-right">${fmtINR(r.dth)}</td>
@@ -1137,8 +1802,8 @@
       function renderVouchers(calc) {
         document.getElementById('absTitle').textContent = `ABSTRACT OF P.M.S. CALCULATION (${formatMonthUpper(state.month)})`;
         document.getElementById('absSub').textContent = `${state.school.name}, ${state.school.address}`;
-        const row = (lbl, g, bold) => `<tr class="${bold ? 'bg-slate-100 font-bold' : ''}"><td>${lbl}</td><td class="text-center">${g.boarders}</td><td class="text-center">${g.active}</td><td class="text-center">${g.days}</td><td class="text-center">${g.meals}</td><td class="text-right">${fmtINR(g.mealPrice)}</td><td class="text-right">${fmtINR(g.tiffinPrice)}</td><td class="text-right">${fmtINR(g.dth+g.san+g.kit+g.toil)}</td><td class="text-right text-emerald-800">${fmtINR(g.totalExp)}</td><td class="text-right text-amber-800">${fmtINR(g.unspent)}</td></tr>`;
-        document.getElementById('absTableBody').innerHTML = row('ST GIRLS/BOYS', calc.stSum) + row('SC GIRLS/BOYS', calc.scSum) + row('GRAND TOTAL', calc.totals, true);
+        const row = (lbl, g, bold) => `<tr class="${bold ? 'bg-slate-100 font-bold' : ''}"><td>${lbl}</td><td class="text-center">${g.boarders}</td><td class="text-center">${g.active}</td><td class="text-center">${g.days}</td><td class="text-center">${g.meals}</td><td class="text-right">${fmtINR(g.mealPrice)}</td><td class="text-right">${fmtINR(g.tiffinPrice)}</td><td class="text-right">${fmtINR(g.dth)}</td><td class="text-right">${fmtINR(g.san)}</td><td class="text-right">${fmtINR(g.kit)}</td><td class="text-right">${fmtINR(g.toil)}</td><td class="text-right text-emerald-800">${fmtINR(g.totalExp)}</td><td class="text-right text-amber-800">${fmtINR(g.unspent)}</td></tr>`;
+        document.getElementById('absTableBody').innerHTML = row('ST BOARDERS', calc.stSum) + row('SC BOARDERS', calc.scSum) + row('GRAND TOTAL', calc.totals, true);
 
         document.getElementById('expndSubText').textContent = `Auto-synced with ${calc.totals.active} active beneficiaries from PMS Sheet.`;
         const customRows = (state.foodExtras.customItems || []).map(it => `
@@ -1152,18 +1817,22 @@
 
         document.getElementById('expndBody').innerHTML = `
           <tr class="bg-teal-50 font-bold"><td>Total P.M.S. Expenditure</td><td class="text-center">${calc.totals.active}</td><td class="text-center">—</td><td class="text-right">₹${fmtINR(calc.totals.totalExp)}</td><td class="no-print"></td></tr>
-          <tr><td>Total Non-Food (DTH/Misc, Toil, Sanit, Kitchen)</td><td class="text-center">${calc.totals.active}</td><td class="text-center">—</td><td class="text-right">₹${fmtINR(calc.nonFood)}</td><td class="no-print"></td></tr>
+          <tr><td>Misc. (Soap, Oil, Shampoo)</td><td class="text-center">${calc.totals.active}</td><td class="text-center">₹${state.rates.miscPart||35}</td><td class="text-right">₹${fmtINR(calc.miscExp)}</td><td class="no-print"></td></tr>
+          <tr><td>DTH Recharge</td><td class="text-center">${calc.totals.active}</td><td class="text-center">₹${state.rates.dthPart||14}</td><td class="text-right">₹${fmtINR(calc.dthOnlyExp)}</td><td class="no-print"></td></tr>
+          <tr><td>Toiletries (${state.hostelType === 'boys' ? 'Boys ₹0' : 'Girls'})</td><td class="text-center">${calc.totals.active}</td><td class="text-center">₹${state.rates.toiletries}</td><td class="text-right">₹${fmtINR(calc.totals.toil)}</td><td class="no-print"></td></tr>
+          <tr><td>Sanitation Materials</td><td class="text-center">${calc.totals.active}</td><td class="text-center">₹${state.rates.sanitation}</td><td class="text-right">₹${fmtINR(calc.totals.san)}</td><td class="no-print"></td></tr>
+          <tr><td>Kitchen Mng. &amp; Transport</td><td class="text-center">${calc.totals.active}</td><td class="text-center">₹${state.rates.kitchen}</td><td class="text-right">₹${fmtINR(calc.totals.kit)}</td><td class="no-print"></td></tr>
           <tr class="bg-emerald-50 font-bold text-emerald-900"><td colspan="3">Balance for Meal &amp; Tiffin</td><td class="text-right">₹${fmtINR(calc.balMealTiffin)}</td><td class="no-print"></td></tr>
-          <tr><td>Rice (Days × 0.5 kg)</td><td class="text-center">${calc.riceQty} kg</td><td class="text-center">${state.rates.riceRate}</td><td class="text-right">${fmtINR(calc.riceAmt)}</td><td class="no-print"></td></tr>
-          <tr><td>Chicken / Fish Voucher</td><td><input type="number" step="0.5" value="${state.foodExtras.chickenQty}" data-fextra="chickenQty" class="input-cell" /></td><td><input type="number" value="${state.foodExtras.chickenRate}" data-fextra="chickenRate" class="input-cell" /></td><td class="text-right font-semibold">${fmtINR(calc.chickenAmt)}</td><td class="no-print"></td></tr>
-          <tr><td>Firewood / Katha Voucher</td><td><input type="number" value="${state.foodExtras.kathaBundles}" data-fextra="kathaBundles" class="input-cell" /></td><td><input type="number" value="${state.foodExtras.kathaRate}" data-fextra="kathaRate" class="input-cell" /></td><td class="text-right font-semibold">${fmtINR(calc.kathaAmt)}</td><td class="no-print"></td></tr>
+          <tr><td>Rice (Days × 0.5 kg)</td><td class="text-center">${calc.riceQty} kg</td><td class="text-center">₹${state.rates.riceRate}</td><td class="text-right">₹${fmtINR(calc.riceAmt)}</td><td class="no-print"></td></tr>
+          <tr><td>Chicken / Fish Voucher (kg)</td><td><input type="number" step="0.5" value="${state.foodExtras.chickenQty}" data-fextra="chickenQty" class="input-cell" /></td><td><input type="number" value="${state.foodExtras.chickenRate}" data-fextra="chickenRate" class="input-cell" /></td><td class="text-right font-semibold">₹${fmtINR(calc.chickenAmt)}</td><td class="no-print"></td></tr>
+          <tr><td>Firewood / Katha Voucher</td><td><input type="number" value="${state.foodExtras.kathaBundles}" data-fextra="kathaBundles" class="input-cell" /></td><td><input type="number" value="${state.foodExtras.kathaRate}" data-fextra="kathaRate" class="input-cell" /></td><td class="text-right font-semibold">₹${fmtINR(calc.kathaAmt)}</td><td class="no-print"></td></tr>
           ${customRows}
-          <tr class="bg-amber-50 font-bold text-amber-900"><td colspan="3">Target Net Balance for Grocery Voucher-1</td><td class="text-right">₹${fmtINR(calc.groceryTarget)}</td><td class="no-print"></td></tr>`;
+          <tr class="bg-amber-50 font-bold text-amber-900"><td colspan="3">Net Balance for Grocery Voucher-1</td><td class="text-right">₹${fmtINR(calc.groceryTarget)}</td><td class="no-print"></td></tr>`;
 
         const diff = Math.round((calc.groceryTarget - calc.groceryActual) * 100) / 100;
         const badge = document.getElementById('groceryDiffBadge');
-        badge.textContent = Math.abs(diff) < 0.01 ? 'Matched' : `Diff: ${diff > 0 ? '+' : '-'}₹${fmtINR(Math.abs(diff))}`;
-        badge.className = Math.abs(diff) < 0.01 ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800' : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+        badge.textContent = Math.abs(diff) < 0.5 ? 'Matched' : `Diff: ${diff > 0 ? '+' : '-'}₹${fmtINR(Math.abs(diff))}`;
+        badge.className = Math.abs(diff) < 0.5 ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800' : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
         document.getElementById('groceryTargetAmt').textContent = '₹' + fmtINR(calc.groceryTarget);
         document.getElementById('groceryActualAmt').textContent = '₹' + fmtINR(calc.groceryActual);
 
@@ -1178,11 +1847,55 @@
             <td class="text-right font-bold">${fmtINR(Math.round((Number(it.qty)||0)*(Number(it.rate)||0)*100)/100)}</td>
             <td class="no-print text-center"><button type="button" data-gv-del="${it.id}" class="text-rose-500 font-bold">&times;</button></td>
           </tr>`).join('');
+
+        // 4 Non-Food Voucher Cards
+        const nfMeta = [
+          { key: 'dthMisc', title: 'DTH & Misc. (Soap, Oil, Shampoo)', target: calc.totals.dth, badge: `₹${state.rates.dthMisc}/std` },
+          { key: 'toiletries', title: state.hostelType === 'boys' ? 'Toiletries (Boys - ₹0)' : 'Toiletries (Girls)', target: calc.totals.toil, badge: `₹${state.rates.toiletries}/std` },
+          { key: 'sanitation', title: 'Sanitation Materials', target: calc.totals.san, badge: `₹${state.rates.sanitation}/std` },
+          { key: 'kitchen', title: 'Kitchen Mng. & Transport', target: calc.totals.kit, badge: `₹${state.rates.kitchen}/std` }
+        ];
+        document.getElementById('nonFoodVouchersGrid').innerHTML = nfMeta.map(g => {
+          const list = state.nonFoodVouchers[g.key] || [];
+          const actual = Math.round(list.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0) * 100) / 100;
+          const ok = Math.abs(g.target - actual) < 0.5;
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-extrabold text-slate-900">${g.title}</h4>
+                  <p class="text-[11px] text-slate-500">Allocated: <strong>₹${fmtINR(g.target)}</strong> (${g.badge}) &bull; Actual: <strong>₹${fmtINR(actual)}</strong></p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${ok ? 'Matched' : 'Diff ₹'+fmtINR(Math.abs(g.target-actual))}</span>
+              </div>
+              <table class="sheet-table w-full border-collapse tabular-nums">
+                <thead><tr><th class="text-left">Item</th><th class="w-16">Qty</th><th class="w-16">Rate</th><th class="text-right w-16">Amt</th><th class="w-7"></th></tr></thead>
+                <tbody>
+                  ${list.map((it, idx) => `
+                    <tr>
+                      <td><input type="text" value="${escapeHtml(it.product)}" data-nf-g="${g.key}" data-nf-i="${idx}" data-nf-f="product" class="input-cell text-left" /></td>
+                      <td><input type="number" step="0.5" value="${it.qty}" data-nf-g="${g.key}" data-nf-i="${idx}" data-nf-f="qty" class="input-cell" /></td>
+                      <td><input type="number" step="0.5" value="${it.rate}" data-nf-g="${g.key}" data-nf-i="${idx}" data-nf-f="rate" class="input-cell" /></td>
+                      <td class="text-right font-semibold">${fmtINR(Math.round((Number(it.qty)||0)*(Number(it.rate)||0)*100)/100)}</td>
+                      <td class="text-center"><button type="button" data-nf-del="${g.key}|${idx}" class="text-rose-500 font-bold">&times;</button></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+              <button type="button" data-nf-add="${g.key}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold">+ Add Item</button>
+            </div>`;
+        }).join('');
       }
 
       function renderBudget() {
         document.getElementById('budgetTitle').textContent = `Per Head Dietary Expenses — ${formatMonthUpper(state.month)}`;
         const q = (document.getElementById('budgetSearch').value || '').trim().toLowerCase();
+        const foodTotal = state.budgetArticles.reduce((s, a) => s + (Number(a.days)||0)*(Number(a.price)||0)*(Number(a.qtyPerHead)||0), 0);
+        const fixedTotal = state.fixedItems.reduce((s, f) => s + (Number(f.qty)||0)*(Number(f.price)||0), 0);
+        document.getElementById('budgetSummaryPill').textContent = `Food ₹${fmtINR(Math.round(foodTotal))} + Fixed ₹${fmtINR(Math.round(fixedTotal))} = ₹${fmtINR(Math.round(foodTotal + fixedTotal))}/head`;
+        document.getElementById('fixedTotalBadge').textContent = `₹${fmtINR(Math.round(fixedTotal))} / head`;
+        document.getElementById('btnToggleBudgetEdit').textContent = budgetEditMode ? 'Edit Days/Order: ON' : 'Edit Days/Order';
+        document.querySelectorAll('.budget-edit-col').forEach(el => el.classList.toggle('hidden', !budgetEditMode));
+
         const list = state.budgetArticles.filter(a => (activeBudgetCat === 'ALL' || a.type === activeBudgetCat) && (!q || a.name.toLowerCase().includes(q)));
         document.getElementById('budgetBody').innerHTML = list.map((a, i) => {
           const perHead = Math.round((Number(a.days)||0) * (Number(a.price)||0) * (Number(a.qtyPerHead)||0) * 100) / 100;
@@ -1190,17 +1903,33 @@
             <tr>
               <td class="text-center text-slate-500">${i + 1}</td>
               <td class="text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(a.type)}</span></td>
-              <td class="font-semibold text-slate-900">${escapeHtml(a.name)}</td>
-              <td><input type="number" value="${a.days}" data-ba-id="${a.id}" data-ba-f="days" class="input-cell" /></td>
+              <td class="font-semibold text-slate-900">${escapeHtml(a.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(a.unit||'kg')})</span></td>
+              <td><input type="number" value="${a.days}" data-ba-id="${a.id}" data-ba-f="days" class="input-cell" ${!budgetEditMode ? 'readonly' : ''} /></td>
               <td><input type="number" value="${a.price}" data-ba-id="${a.id}" data-ba-f="price" class="input-cell" /></td>
-              <td><input type="number" step="0.005" value="${a.qtyPerHead}" data-ba-id="${a.id}" data-ba-f="qtyPerHead" class="input-cell" /></td>
-              <td class="text-right font-bold text-teal-800">₹${fmtINR(perHead)}</td>
+              <td><input type="number" step="0.001" value="${a.qtyPerHead}" data-ba-id="${a.id}" data-ba-f="qtyPerHead" class="input-cell" /></td>
+              <td class="text-right font-bold text-teal-800">₹${fmt2(perHead)}</td>
+              <td class="text-center budget-edit-col ${budgetEditMode ? '' : 'hidden'}">
+                <button type="button" data-ba-move="${a.id}|up" class="px-1 text-slate-600 font-bold">↑</button>
+                <button type="button" data-ba-move="${a.id}|dn" class="px-1 text-slate-600 font-bold">↓</button>
+              </td>
             </tr>`;
         }).join('');
+
+        document.getElementById('fixedBudgetBody').innerHTML = state.fixedItems.map((f, i) => `
+          <tr>
+            <td class="text-center text-slate-500">${i + 1}</td>
+            <td class="text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(f.type)}</span></td>
+            <td class="font-semibold text-slate-900">${escapeHtml(f.name)}</td>
+            <td><input type="number" value="${f.qty}" data-fb-id="${f.id}" data-fb-f="qty" class="input-cell" /></td>
+            <td><input type="number" value="${f.price}" data-fb-id="${f.id}" data-fb-f="price" class="input-cell" /></td>
+            <td class="text-right font-bold text-teal-800">₹${fmt2((Number(f.qty)||0)*(Number(f.price)||0))}</td>
+          </tr>`).join('');
       }
 
+      // Fix #4: Automatically show ALL 7 days together (no day selector)
       function renderMenu(calc) {
         document.getElementById('menuBoarderCount').textContent = calc.totals.active || state.boarders.length;
+        document.getElementById('btnToggleMenuEdit').textContent = menuEditMode ? 'Done Editing' : 'Edit Menu';
         const [y, m] = state.month.split('-').map(Number);
         const dim = getDaysInMonth(state.month);
         const suns = [], weds = [], thus = [];
@@ -1217,26 +1946,36 @@
           <span class="px-2.5 py-1 rounded-full bg-white border border-rose-200 font-semibold">Fish (1st/3rd Wed): ${[weds[0], weds[2]].filter(Boolean).join(', ')}</span>
           <span class="px-2.5 py-1 rounded-full bg-white border border-rose-200 font-semibold">Boiled Egg (2nd/4th Thu): ${[thus[1], thus[3]].filter(Boolean).join(', ')}</span>`;
 
-        const idx = parseInt(document.getElementById('menuDaySelect').value, 10) || 0;
-        const dayObj = state.menu[idx] || state.menu[0];
-        const meals = [
-          { title: 'Breakfast (ସକାଳ ଜଳଖିଆ) • 7:00 AM', val: dayObj.breakfast, bg: 'bg-amber-50/70 border-amber-200' },
-          { title: 'Lunch (ଦିବା ଭୋଜନ) • 12:30 PM', val: dayObj.lunch, bg: 'bg-emerald-50/60 border-emerald-200' },
-          { title: 'Evening Tiffin (ଅପରାହ୍ନ ଜଳଖିଆ) • 4:30 PM', val: dayObj.tiffin, bg: 'bg-sky-50/60 border-sky-200' },
-          { title: 'Dinner (ରାତ୍ରୀ ଭୋଜନ) • 7:30 PM', val: dayObj.dinner, bg: 'bg-indigo-50/60 border-indigo-200' }
-        ];
-        document.getElementById('menuDayCards').innerHTML = meals.map(ml => `
-          <div class="rounded-2xl border ${ml.bg} p-3 space-y-1">
-            <div class="text-xs font-bold text-slate-700">${ml.title}</div>
-            <div class="text-sm font-bold text-slate-900">${escapeHtml(ml.val)}</div>
+        const isMatron = document.body.classList.contains('matron-mode');
+        const canEdit = menuEditMode && !isMatron;
+
+        document.getElementById('menuAllDaysContainer').innerHTML = state.menu.map((dayObj, dIdx) => `
+          <div class="rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="bg-teal-50/80 border-b border-slate-200 px-3.5 py-2 flex items-center justify-between">
+              <div class="text-xs sm:text-sm font-extrabold text-teal-950">${escapeHtml(dayObj.dayEn)} (${escapeHtml(dayObj.day)})</div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${dayObj.veg ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${dayObj.veg ? 'Veg Day' : 'Non-Veg Day'}</span>
+            </div>
+            <div class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${[
+                ['breakfast', 'Breakfast (ସକାଳ ଜଳଖିଆ) • 7:00 AM', 'bg-amber-50/50 border-amber-200'],
+                ['lunch', 'Lunch (ଦିବା ଭୋଜନ) • 12:30 PM', 'bg-emerald-50/40 border-emerald-200'],
+                ['tiffin', 'Evening Tiffin (ଅପରାହ୍ନ ଜଳଖିଆ) • 4:30 PM', 'bg-sky-50/40 border-sky-200'],
+                ['dinner', 'Dinner (ରାତ୍ରୀ ଭୋଜନ) • 7:30 PM', 'bg-indigo-50/40 border-indigo-200']
+              ].map(([field, label, cls]) => `
+                <div class="rounded-xl border ${cls} p-2.5 space-y-1">
+                  <div class="text-[11px] font-bold text-slate-600">${label}</div>
+                  ${canEdit
+                    ? `<input type="text" value="${escapeHtml(dayObj[field])}" data-menu-d="${dIdx}" data-menu-f="${field}" class="input-cell text-left font-semibold" />`
+                    : `<div class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(dayObj[field])}</div>`
+                  }
+                </div>`).join('')}
+            </div>
           </div>`).join('');
       }
 
       function renderStock() {
         const dim = getDaysInMonth(state.month);
-        if (!state.stockDate || !state.stockDate.startsWith(state.month)) {
-          state.stockDate = `${state.month}-01`;
-        }
+        if (!state.stockDate || !state.stockDate.startsWith(state.month)) state.stockDate = `${state.month}-01`;
         const sInp = document.getElementById('stockDateInput');
         sInp.min = `${state.month}-01`;
         sInp.max = `${state.month}-${String(dim).padStart(2,'0')}`;
@@ -1247,18 +1986,41 @@
         const mDay = state.menu[dowIdx] || state.menu[0];
         document.getElementById('stockSpecialBadge').textContent = `${mDay.dayEn} • ${mDay.veg ? 'Veg Day' : 'Non-Veg Day'}`;
 
-        const dayLedger = state.stockLedger[state.stockDate] || {};
+        const items = getMergedStockItems();
         const q = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
-        const items = state.budgetArticles.filter(a => !q || a.name.toLowerCase().includes(q));
+        const filtered = items.filter(a => !q || a.name.toLowerCase().includes(q));
+        document.getElementById('stockMetaNote').textContent = activeStockStep === 'mtd'
+          ? `Month-to-Date (MTD) Stock Summary — Day 1 through Day ${parseInt(state.stockDate.slice(8,10),10)||1} (${filtered.length} merged items)`
+          : `Showing ${filtered.length} merged stock items (7 double food pairs combined).`;
 
-        document.getElementById('stockBody').innerHTML = items.map((a, i) => {
+        if (activeStockStep === 'mtd') {
+          const upto = parseInt(state.stockDate.slice(8,10), 10) || 1;
+          document.getElementById('stockHead').innerHTML = `
+            <tr><th class="w-10">#</th><th class="text-left">Article (Odia)</th><th class="w-20">Day 1 Open</th><th class="w-20">Total Recv</th><th class="w-20">Total Cons</th><th class="text-right w-20 bg-emerald-50">Closing</th></tr>`;
+          document.getElementById('stockBody').innerHTML = filtered.map((a, i) => {
+            const d1 = (state.stockLedger[`${state.month}-01`] || {})[a.id] || { opening: 0 };
+            let totR = 0, totC = 0;
+            for (let d = 1; d <= upto; d++) {
+              const r = (state.stockLedger[`${state.month}-${String(d).padStart(2,'0')}`] || {})[a.id];
+              if (r) { totR += Number(r.received)||0; totC += Number(r.consumed)||0; }
+            }
+            const clos = Math.round(((Number(d1.opening)||0) + totR - totC) * 100) / 100;
+            return `<tr><td class="text-center text-slate-500">${i+1}</td><td class="font-semibold">${escapeHtml(a.name)}</td><td class="text-center">${d1.opening||0}</td><td class="text-center">${Math.round(totR*100)/100}</td><td class="text-center">${Math.round(totC*100)/100}</td><td class="text-right font-bold bg-emerald-50/50 text-emerald-900">${clos}</td></tr>`;
+          }).join('');
+          return;
+        }
+
+        const dayLedger = state.stockLedger[state.stockDate] || {};
+        document.getElementById('stockHead').innerHTML = `
+          <tr><th class="w-10">#</th><th class="text-left">Article (Odia)</th><th class="w-20 bg-amber-50">Opening</th><th class="w-20">Received</th><th class="w-20">Available</th><th class="w-20">Consumed</th><th class="text-right w-20 bg-emerald-50">Closing</th></tr>`;
+        document.getElementById('stockBody').innerHTML = filtered.map((a, i) => {
           const rec = dayLedger[a.id] || { opening: 0, received: 0, consumed: 0 };
           const avail = Math.round(((Number(rec.opening)||0) + (Number(rec.received)||0)) * 100) / 100;
           const closing = Math.round((avail - (Number(rec.consumed)||0)) * 100) / 100;
           return `
             <tr>
               <td class="text-center text-slate-500">${i + 1}</td>
-              <td class="font-semibold text-slate-900">${escapeHtml(a.name)}</td>
+              <td class="font-semibold text-slate-900">${escapeHtml(a.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(a.unit)})</span></td>
               <td class="bg-amber-50/40"><input type="number" step="0.1" value="${rec.opening}" data-st-id="${a.id}" data-st-f="opening" class="input-cell ${activeStockStep === 'opening' ? 'border-teal-600' : ''}" /></td>
               <td><input type="number" step="0.1" value="${rec.received}" data-st-id="${a.id}" data-st-f="received" class="input-cell ${activeStockStep === 'received' ? 'border-teal-600' : ''}" /></td>
               <td class="text-center font-semibold">${avail}</td>
@@ -1271,12 +2033,17 @@
       function renderSettingsUI() {
         document.getElementById('setSchoolName').value = state.school.name;
         document.getElementById('setAddress').value = state.school.address;
+        document.getElementById('setDistrict').value = state.school.district || 'Nayagarh';
+        document.getElementById('setWeoBlock').value = state.school.weoBlock || 'Ranpur';
+        document.getElementById('setResolution').value = state.school.resolution || '';
         document.getElementById('setCeiling').value = state.rates.ceiling;
         document.getElementById('setTiffin').value = state.rates.tiffin;
         document.getElementById('setDthMisc').value = state.rates.dthMisc;
         document.getElementById('setSanitation').value = state.rates.sanitation;
         document.getElementById('setKitchen').value = state.rates.kitchen;
         document.getElementById('setToiletries').value = state.rates.toiletries;
+        document.getElementById('setRiceRate').value = state.rates.riceRate;
+        document.getElementById('setKathaStd').value = state.rates.kathaStd || 90;
         document.getElementById('btnToggleLockMonth').textContent = state.monthLocked ? 'Unlock Month' : 'Lock Month';
         document.getElementById('monthLockedBanner').classList.toggle('hidden', !state.monthLocked);
 
@@ -1305,6 +2072,30 @@
         if (window.lucide) window.lucide.createIcons();
       }
 
+      // ---------- TODAY'S MENU MODAL (FIX #5) ----------
+      function openTodaysMenu() {
+        const now = new Date();
+        const dowIdx = (now.getDay() + 6) % 7;
+        const m = state.menu[dowIdx] || state.menu[0];
+        document.getElementById('tmDateSub').textContent = now.toDateString();
+        document.getElementById('tmDayHeading').textContent = `${m.dayEn} (${m.day})`;
+        const vb = document.getElementById('tmVegBadge');
+        vb.textContent = m.veg ? 'Veg Day' : 'Non-Veg Day';
+        vb.className = m.veg ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800' : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+        document.getElementById('tmMealsList').innerHTML = [
+          ['Morning Tiffin (ସକାଳ ଜଳଖିଆ)', '7:00 AM', m.breakfast],
+          ['Lunch (ମଧ୍ୟାହ୍ନ ଭୋଜନ)', '12:30 PM', m.lunch],
+          ['Evening Tiffin (ସନ୍ଧ୍ୟା ଜଳଖିଆ)', '4:30 PM', m.tiffin],
+          ['Dinner (ରାତ୍ରି ଭୋଜନ)', '7:30 PM', m.dinner]
+        ].map(([t, tm, v]) => `
+          <div class="rounded-xl border border-slate-200 p-3 space-y-1">
+            <div class="flex justify-between text-[11px] font-bold text-slate-500"><span>${t}</span><span>${tm}</span></div>
+            <div class="text-sm font-bold text-slate-900">${escapeHtml(v)}</div>
+          </div>`).join('');
+        const modal = document.getElementById('modalTodaysMenu');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+      }
+
       // ---------- CHECK CLOUD SYNC VERIFICATION ----------
       function runCloudSyncCheck() {
         const modal = document.getElementById('modalSyncCheck');
@@ -1315,9 +2106,10 @@
         badge.className = 'px-2.5 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700';
         body.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-500">Fetching live Firestore document...</td></tr>';
 
-        if (!window.pullKenduaMonthOnce) {
-          badge.textContent = 'Offline';
-          body.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-rose-600">Sync bridge unavailable.</td></tr>';
+        if (!window.pullKenduaMonthOnce || window.pmsOfflineMode) {
+          badge.textContent = 'Offline Mode';
+          badge.className = 'px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800';
+          body.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-600">You are currently in Offline Mode. Tap the top-right badge to sign in and sync.</td></tr>';
           return;
         }
 
@@ -1344,8 +2136,8 @@
           const cloudDays = cloudB.reduce((s, b) => s + (parseInt(b.days, 10) || 0), 0);
           const localAttDates = Object.keys(state.dailyAttendance || {}).filter(d => d.startsWith(state.month + '-')).length;
           const cloudAttDates = Object.keys(cloud.dailyAttendance || {}).filter(d => d.startsWith(state.month + '-')).length;
-          const localPerms = Object.keys(state.unlockedDates || {}).filter(k => state.unlockedDates[k]).length + '/' + Object.keys(state.unlockRequests || {}).filter(k => state.unlockRequests[k]).length;
-          const cloudPerms = Object.keys(cloud.unlockedDates || {}).filter(k => cloud.unlockedDates[k]).length + '/' + Object.keys(cloud.unlockRequests || {}).filter(k => cloud.unlockRequests[k]).length;
+          const localPermCount = Object.keys(state.pastDayApprovals || {}).length;
+          const cloudPermCount = Object.keys(cloud.pastDayApprovals || {}).length;
           const localLock = state.monthLocked ? 'Locked' : 'Unlocked';
           const cloudLock = cloud.monthLocked ? 'Locked' : 'Unlocked';
 
@@ -1353,7 +2145,7 @@
             ['Active / Total Boarders', `${localActive} / ${localB.length}`, `${cloudActive} / ${cloudB.length}`],
             ['Total Days Present', String(localDays), String(cloudDays)],
             ['Daily Roll Call Dates', String(localAttDates), String(cloudAttDates)],
-            ['Unlocked / Pending Dates', localPerms, cloudPerms],
+            ['Past-Day Permissions', String(localPermCount), String(cloudPermCount)],
             ['Month Lock Status', localLock, cloudLock]
           ];
 
@@ -1361,11 +2153,7 @@
           body.innerHTML = metrics.map(([lbl, lv, cv]) => {
             const match = lv === cv;
             if (!match) allMatch = false;
-            return `<tr class="${match ? '' : 'bg-amber-50'}">
-              <td class="font-semibold text-slate-800">${lbl}</td>
-              <td class="text-center font-bold">${lv}</td>
-              <td class="text-center font-bold ${match ? 'text-emerald-700' : 'text-rose-700'}">${cv}</td>
-            </tr>`;
+            return `<tr class="${match ? '' : 'bg-amber-50'}"><td class="font-semibold text-slate-800">${lbl}</td><td class="text-center font-bold">${lv}</td><td class="text-center font-bold ${match ? 'text-emerald-700' : 'text-rose-700'}">${cv}</td></tr>`;
           }).join('');
 
           badge.textContent = allMatch ? 'In Sync' : 'Out of Sync';
@@ -1375,7 +2163,7 @@
         });
       }
 
-      // ---------- NAVIGATION ----------
+      // ---------- NAVIGATION & ROLE APPLICATION ----------
       function switchMainTab(tab) {
         const isMatron = document.body.classList.contains('matron-mode');
         if (isMatron && tab !== 'pms' && tab !== 'menu') tab = 'pms';
@@ -1396,17 +2184,27 @@
         document.querySelectorAll('.pms-sub-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'sub-' + sub));
       }
 
-      window.onPmsRoleApplied = function (role) {
+      window.onPmsRoleApplied = function (role, isFreshLogin) {
         if (role === 'matron') {
+          // Fix #2: Always reset Matron to Today's Date & current month
+          state.month = getTodayMonth();
+          state.rollCallDate = getTodayStr();
           switchMainTab('pms');
           switchPmsSub('rollcall');
+        } else {
+          // Fix #6: Asst. Supdt (and Offline) lands on PMS Calculation Sheet
+          switchMainTab('pms');
+          switchPmsSub('sheet');
         }
         renderAll();
+        if (role !== 'offline') attachSync();
+        // Fix #5: Auto-show Today's Hostel Menu on login
+        if (isFreshLogin) openTodaysMenu();
       };
 
       // ---------- CLOUD SYNC ----------
       function attachSync() {
-        if (!window.syncKenduaMonth) return;
+        if (!window.syncKenduaMonth || window.pmsOfflineMode) return;
         window.syncKenduaMonth(
           state.hostelType,
           state.month,
@@ -1414,62 +2212,89 @@
             if (!doc) return;
             if (Array.isArray(doc.boarders)) state.boarders = doc.boarders;
             if (doc.dailyAttendance) state.dailyAttendance = doc.dailyAttendance;
-            if (doc.unlockedDates) state.unlockedDates = doc.unlockedDates;
-            if (doc.unlockRequests) state.unlockRequests = doc.unlockRequests;
+            if (doc.pastDayApprovals) state.pastDayApprovals = doc.pastDayApprovals;
             if (typeof doc.monthLocked === 'boolean') state.monthLocked = doc.monthLocked;
             saveState(false);
             renderAll();
           },
           (extra) => {
-            if (extra && extra.pmsWebState) {
-              try {
-                const parsed = JSON.parse(extra.pmsWebState);
-                state.groceryVoucher = parsed.groceryVoucher || state.groceryVoucher;
-                state.foodExtras = parsed.foodExtras || state.foodExtras;
-                state.budgetArticles = parsed.budgetArticles || state.budgetArticles;
-                state.stockLedger = parsed.stockLedger || state.stockLedger;
-                state.menu = parsed.menu || state.menu;
-                saveState(false);
-                renderAll();
-              } catch (e) {}
-            }
+            if (!extra) return;
+            if (extra.school) state.school = Object.assign(state.school, extra.school);
+            if (extra.rates) state.rates = Object.assign(state.rates, extra.rates);
+            if (extra.foodExtras) state.foodExtras = extra.foodExtras;
+            if (Array.isArray(extra.groceryVoucher)) state.groceryVoucher = extra.groceryVoucher;
+            if (extra.nonFoodVouchers) state.nonFoodVouchers = extra.nonFoodVouchers;
+            if (Array.isArray(extra.budgetArticles)) state.budgetArticles = extra.budgetArticles;
+            if (Array.isArray(extra.fixedItems)) state.fixedItems = extra.fixedItems;
+            if (extra.stockLedger) state.stockLedger = extra.stockLedger;
+            if (Array.isArray(extra.menu)) state.menu = extra.menu;
+            saveState(false);
+            renderAll();
           }
         );
       }
 
       function pullFromCloudManual() {
-        if (!window.pullKenduaMonthOnce) return;
+        if (!window.pullKenduaMonthOnce || window.pmsOfflineMode) return showToast('Offline Mode active');
         window.pullKenduaMonthOnce(state.hostelType, state.month).then(res => {
           if (res && res.monthDoc) {
             if (Array.isArray(res.monthDoc.boarders)) state.boarders = res.monthDoc.boarders;
             if (res.monthDoc.dailyAttendance) state.dailyAttendance = res.monthDoc.dailyAttendance;
-            if (res.monthDoc.unlockedDates) state.unlockedDates = res.monthDoc.unlockedDates;
-            if (res.monthDoc.unlockRequests) state.unlockRequests = res.monthDoc.unlockRequests;
+            if (res.monthDoc.pastDayApprovals) state.pastDayApprovals = res.monthDoc.pastDayApprovals;
             if (typeof res.monthDoc.monthLocked === 'boolean') state.monthLocked = res.monthDoc.monthLocked;
+            if (res.extraDoc) {
+              if (Array.isArray(res.extraDoc.groceryVoucher)) state.groceryVoucher = res.extraDoc.groceryVoucher;
+              if (res.extraDoc.nonFoodVouchers) state.nonFoodVouchers = res.extraDoc.nonFoodVouchers;
+            }
             saveState(false); renderAll(); showToast('Pulled latest cloud data');
           } else showToast('No cloud data found for this month');
         });
       }
 
+      // ---------- PRINT SETUP MODAL HELPER ----------
+      let pendingPrintAction = null;
+      function openPrintSetupModal(title, bodyHtml, onConfirm) {
+        document.getElementById('printSetupTitle').textContent = title;
+        document.getElementById('printSetupBody').innerHTML = bodyHtml;
+        pendingPrintAction = onConfirm;
+        const m = document.getElementById('modalPrintSetup');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
+      function closePrintSetupModal() {
+        const m = document.getElementById('modalPrintSetup');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        pendingPrintAction = null;
+      }
+      document.getElementById('btnClosePrintSetup').addEventListener('click', closePrintSetupModal);
+      document.getElementById('btnCancelPrintSetup').addEventListener('click', closePrintSetupModal);
+      document.getElementById('btnConfirmPrintSetup').addEventListener('click', () => {
+        const fn = pendingPrintAction;
+        closePrintSetupModal();
+        if (fn) fn();
+      });
+
       // ---------- EVENT LISTENERS ----------
       document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchMainTab(b.dataset.mainTab)));
       document.querySelectorAll('[data-pms-sub]').forEach(b => b.addEventListener('click', () => switchPmsSub(b.dataset.pmsSub)));
 
-      // Top Permissions Banner Approve / Revoke
+      // Top Permissions Banner Approve / Revoke (APK-exact pastDayApprovals)
       document.getElementById('asstPermList').addEventListener('click', (e) => {
         const approveBtn = e.target.closest('[data-perm-approve]');
         if (approveBtn) {
           const d = approveBtn.dataset.permApprove;
-          state.unlockedDates[d] = true;
-          delete state.unlockRequests[d];
-          saveState(true); renderAll(); showToast('Approved Matron edit for ' + d);
+          state.pastDayApprovals[d] = { dateStr: d, status: 'approved', approvedAt: new Date().toISOString() };
+          saveState(false);
+          if (window.setPastDayApprovalCloud) window.setPastDayApprovalCloud(state.hostelType, state.month, d, true);
+          renderAll(); showToast('Approved Matron edit for ' + d);
           return;
         }
         const revokeBtn = e.target.closest('[data-perm-revoke]');
         if (revokeBtn) {
           const d = revokeBtn.dataset.permRevoke;
-          delete state.unlockedDates[d];
-          saveState(true); renderAll(); showToast('Revoked Matron edit for ' + d);
+          delete state.pastDayApprovals[d];
+          saveState(false);
+          if (window.setPastDayApprovalCloud) window.setPastDayApprovalCloud(state.hostelType, state.month, d, false);
+          renderAll(); showToast('Revoked Matron edit for ' + d);
         }
       });
 
@@ -1483,15 +2308,8 @@
         document.getElementById('modalSyncCheck').classList.add('hidden');
         document.getElementById('modalSyncCheck').classList.remove('flex');
       });
-      document.getElementById('btnSyncModalPull').addEventListener('click', () => {
-        pullFromCloudManual();
-        setTimeout(runCloudSyncCheck, 600);
-      });
-      document.getElementById('btnSyncModalPush').addEventListener('click', () => {
-        saveState(true);
-        showToast('Pushed web data to cloud');
-        setTimeout(runCloudSyncCheck, 600);
-      });
+      document.getElementById('btnSyncModalPull').addEventListener('click', () => { pullFromCloudManual(); setTimeout(runCloudSyncCheck, 600); });
+      document.getElementById('btnSyncModalPush').addEventListener('click', () => { saveState(true); showToast('Pushed web data to cloud'); setTimeout(runCloudSyncCheck, 600); });
 
       document.getElementById('monthPicker').addEventListener('change', (e) => {
         if (!e.target.value) return;
@@ -1505,8 +2323,7 @@
 
       document.getElementById('chkAutoCalcDays').addEventListener('change', (e) => {
         state.autoCalcDays = e.target.checked;
-        saveState(true);
-        renderAll();
+        saveState(true); renderAll();
         showToast(state.autoCalcDays ? 'Auto-calculating Days from Daily Attendance' : 'Manual Days & Apply to Active enabled');
       });
 
@@ -1525,7 +2342,11 @@
         const card = e.target.closest('[data-rc-id]');
         if (!card || state.monthLocked) return;
         const isMatron = document.body.classList.contains('matron-mode');
-        if (isMatron && state.rollCallDate < getTodayStr() && !state.unlockedDates[state.rollCallDate]) return;
+        const today = getTodayStr();
+        if (isMatron) {
+          if (state.rollCallDate > today) return;
+          if (state.rollCallDate < today && (!state.pastDayApprovals[state.rollCallDate] || state.pastDayApprovals[state.rollCallDate].status !== 'approved')) return;
+        }
         const id = parseInt(card.dataset.rcId, 10);
         if (!state.dailyAttendance[state.rollCallDate] || Array.isArray(state.dailyAttendance[state.rollCallDate])) {
           const prev = state.dailyAttendance[state.rollCallDate];
@@ -1533,8 +2354,7 @@
           if (Array.isArray(prev)) prev.forEach(x => { state.dailyAttendance[state.rollCallDate][x] = true; });
         }
         state.dailyAttendance[state.rollCallDate][id] = !isPresentOnDate(state.rollCallDate, id);
-        saveState(true);
-        renderAll();
+        saveState(true); renderAll();
       });
 
       document.getElementById('btnRcMarkAll').addEventListener('click', () => {
@@ -1558,22 +2378,32 @@
         state.dailyAttendance[state.rollCallDate] = map;
         saveState(true); renderAll(); showToast(`Copied Day ${d-1}`);
       });
-      document.getElementById('btnRcSaveSync').addEventListener('click', () => { saveState(true); showToast('Saved & synced to cloud'); });
+      document.getElementById('btnRcSaveSync').addEventListener('click', () => {
+        saveState(true);
+        showToast(window.pmsOfflineMode ? 'Saved locally (Offline Mode)' : 'Saved & synced to cloud');
+      });
 
       document.getElementById('btnRequestPermission').addEventListener('click', () => {
-        state.unlockRequests[state.rollCallDate] = true;
-        saveState(true); renderAll(); showToast('Unlock request sent to Asst. Supdt');
+        const d = state.rollCallDate;
+        state.pastDayApprovals[d] = { dateStr: d, status: 'requested', requestedAt: new Date().toISOString() };
+        saveState(false);
+        if (window.requestPastDayPermissionCloud) window.requestPastDayPermissionCloud(state.hostelType, state.month, d);
+        renderAll(); showToast('Unlock request sent to Asst. Supdt');
       });
+
       document.getElementById('btnAllowMatronEdit').addEventListener('click', () => {
-        if (state.unlockedDates[state.rollCallDate]) {
-          delete state.unlockedDates[state.rollCallDate];
-          showToast('Matron edit LOCKED for ' + state.rollCallDate);
+        const d = state.rollCallDate;
+        const isApproved = state.pastDayApprovals[d] && state.pastDayApprovals[d].status === 'approved';
+        if (isApproved) {
+          delete state.pastDayApprovals[d];
+          if (window.setPastDayApprovalCloud) window.setPastDayApprovalCloud(state.hostelType, state.month, d, false);
+          showToast('Matron edit LOCKED for ' + d);
         } else {
-          state.unlockedDates[state.rollCallDate] = true;
-          delete state.unlockRequests[state.rollCallDate];
-          showToast('Matron edit ALLOWED for ' + state.rollCallDate);
+          state.pastDayApprovals[d] = { dateStr: d, status: 'approved', approvedAt: new Date().toISOString() };
+          if (window.setPastDayApprovalCloud) window.setPastDayApprovalCloud(state.hostelType, state.month, d, true);
+          showToast('Matron edit ALLOWED for ' + d);
         }
-        saveState(true); renderAll();
+        saveState(false); renderAll();
       });
 
       ['rcSearch', 'rcFilterClass'].forEach(id => document.getElementById(id).addEventListener('input', renderRollCall));
@@ -1618,9 +2448,52 @@
         saveState(true); renderAll();
       });
 
-      document.getElementById('btnPrintPms').addEventListener('click', () => window.print());
-      document.getElementById('btnPrintAbstract').addEventListener('click', () => window.print());
+      // Official Print Buttons
+      document.getElementById('btnPrintPms').addEventListener('click', () => triggerOfficialPrint('pms', { orientation: 'landscape', rowsPerPage: 20 }));
+      document.getElementById('btnPrintAbstract').addEventListener('click', () => triggerOfficialPrint('abstract', { orientation: 'landscape' }));
+      document.getElementById('btnPrintRegister').addEventListener('click', () => { document.body.classList.remove('portal-printing'); window.print(); });
 
+      document.getElementById('btnOpenVoucherPrint').addEventListener('click', () => {
+        openPrintSetupModal('Side-by-Side Voucher Print Setup', `
+          <label class="flex items-center gap-2 font-semibold"><input id="vpOnlyNonZero" type="checkbox" checked class="w-4 h-4 accent-teal-700" /> Print only items with Qty &gt; 0</label>
+          <label class="flex items-center gap-2 font-semibold"><input id="vpIncludeNonFood" type="checkbox" checked class="w-4 h-4 accent-teal-700" /> Include Expenditure &amp; Non-Food Vouchers Page</label>
+        `, () => triggerOfficialPrint('voucher', {
+          orientation: 'landscape',
+          onlyNonZero: document.getElementById('vpOnlyNonZero').checked,
+          includeNonFoodGrid: document.getElementById('vpIncludeNonFood').checked
+        }));
+      });
+
+      document.getElementById('btnOpenBudgetPrint').addEventListener('click', () => {
+        openPrintSetupModal('Budget Print & PDF Setup', `
+          <label class="block font-semibold">Page Layout
+            <select id="bpLayout" class="w-full mt-1 px-2.5 py-2 rounded-lg border border-slate-300">
+              <option value="2-page">2-Page Layout (Food + Fixed Separate)</option>
+              <option value="1-page">Compact 1-Page Layout</option>
+            </select>
+          </label>
+        `, () => triggerOfficialPrint('budget', { orientation: 'portrait', layout: document.getElementById('bpLayout').value }));
+      });
+
+      document.getElementById('btnOpenStockPrint').addEventListener('click', () => {
+        const dim = getDaysInMonth(state.month);
+        openPrintSetupModal('Stock Register Print Setup (4-Row A4)', `
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block font-semibold">Start Day<input id="spStart" type="number" min="1" max="${dim}" value="1" class="w-full mt-1 px-2 py-1.5 rounded-lg border border-slate-300" /></label>
+            <label class="block font-semibold">End Day<input id="spEnd" type="number" min="1" max="${dim}" value="${dim}" class="w-full mt-1 px-2 py-1.5 rounded-lg border border-slate-300" /></label>
+          </div>
+          <label class="flex items-center gap-2 font-semibold"><input id="spHideZero" type="checkbox" checked class="w-4 h-4 accent-teal-700" /> Hide Zero-Activity Items</label>
+          <label class="flex items-center gap-2 font-semibold"><input id="spMenuCol" type="checkbox" checked class="w-4 h-4 accent-teal-700" /> Include Day/Menu Column</label>
+        `, () => triggerOfficialPrint('stock', {
+          orientation: 'landscape',
+          startDay: document.getElementById('spStart').value,
+          endDay: document.getElementById('spEnd').value,
+          hideZeroItems: document.getElementById('spHideZero').checked,
+          includeMenuColumn: document.getElementById('spMenuCol').checked
+        }));
+      });
+
+      // Monthly Register click toggle
       document.getElementById('regBody').addEventListener('click', (e) => {
         const td = e.target.closest('[data-reg-cell]');
         if (!td || state.monthLocked) return;
@@ -1632,6 +2505,13 @@
       });
 
       // Vouchers Events
+      document.getElementById('btnClearVouchers').addEventListener('click', () => {
+        if (!confirm('Zero out all Grocery & Non-Food Voucher quantities for this month?')) return;
+        state.groceryVoucher.forEach(it => { it.qty = 0; });
+        Object.keys(state.nonFoodVouchers).forEach(k => state.nonFoodVouchers[k].forEach(it => { it.qty = 0; }));
+        saveState(true); renderAll(); showToast('Cleared voucher quantities');
+      });
+
       document.getElementById('btnAddDeduction').addEventListener('click', () => {
         const nextId = (state.foodExtras.customItems || []).reduce((m, x) => Math.max(m, x.id), 0) + 1;
         state.foodExtras.customItems.push({ id: nextId, name: 'Custom Item', qty: 1, rate: 0 });
@@ -1677,6 +2557,32 @@
         saveState(true); renderVouchers(computeAll());
       });
 
+      // Non-Food Vouchers Grid Events
+      document.getElementById('nonFoodVouchersGrid').addEventListener('input', (e) => {
+        const g = e.target.dataset.nfG, idx = parseInt(e.target.dataset.nfI, 10), f = e.target.dataset.nfF;
+        if (!g || isNaN(idx) || !f) return;
+        const it = (state.nonFoodVouchers[g] || [])[idx];
+        if (!it) return;
+        it[f] = f === 'product' ? e.target.value : (parseFloat(e.target.value) || 0);
+        saveState(true); renderVouchers(computeAll());
+      });
+      document.getElementById('nonFoodVouchersGrid').addEventListener('click', (e) => {
+        const addBtn = e.target.closest('[data-nf-add]');
+        if (addBtn) {
+          const g = addBtn.dataset.nfAdd;
+          if (!state.nonFoodVouchers[g]) state.nonFoodVouchers[g] = [];
+          state.nonFoodVouchers[g].push({ product: 'New Item', qty: 1, rate: 0 });
+          saveState(true); renderVouchers(computeAll());
+          return;
+        }
+        const delBtn = e.target.closest('[data-nf-del]');
+        if (delBtn) {
+          const [g, idx] = delBtn.dataset.nfDel.split('|');
+          state.nonFoodVouchers[g].splice(parseInt(idx, 10), 1);
+          saveState(true); renderVouchers(computeAll());
+        }
+      });
+
       // Budget Events
       document.querySelectorAll('[data-bcat]').forEach(b => b.addEventListener('click', () => {
         activeBudgetCat = b.dataset.bcat;
@@ -1684,11 +2590,18 @@
         renderBudget();
       }));
       document.getElementById('budgetSearch').addEventListener('input', renderBudget);
+      document.getElementById('btnToggleBudgetEdit').addEventListener('click', () => { budgetEditMode = !budgetEditMode; renderBudget(); });
+      document.getElementById('btnClearBudget').addEventListener('click', () => {
+        if (!confirm('Reset all 61 food + 12 fixed budget items to Government defaults?')) return;
+        state.budgetArticles = JSON.parse(JSON.stringify(DEFAULT_BUDGET_FOOD));
+        state.fixedItems = JSON.parse(JSON.stringify(DEFAULT_FIXED_ITEMS));
+        saveState(true); renderBudget(); showToast('Budget reset to defaults');
+      });
       document.getElementById('btnAddBudgetArticle').addEventListener('click', () => {
         const name = prompt('Enter Odia Article Name:');
         if (!name) return;
         const nextId = state.budgetArticles.reduce((m, x) => Math.max(m, x.id), 0) + 1;
-        state.budgetArticles.push({ id: nextId, type: 'M_Groc.', name: name.trim(), days: 30, price: 0, qtyPerHead: 0.01 });
+        state.budgetArticles.splice(state.budgetArticles.length - 1, 0, { id: nextId, type: 'M_Groc.', name: name.trim(), unit: 'kg', days: 30, price: 0, qtyPerHead: 0.01 });
         saveState(true); renderBudget();
       });
       document.getElementById('budgetBody').addEventListener('input', (e) => {
@@ -1697,31 +2610,32 @@
         a[e.target.dataset.baF] = parseFloat(e.target.value) || 0;
         saveState(true); renderBudget();
       });
+      document.getElementById('budgetBody').addEventListener('click', (e) => {
+        const mv = e.target.closest('[data-ba-move]');
+        if (!mv) return;
+        const [idStr, dir] = mv.dataset.baMove.split('|');
+        const idx = state.budgetArticles.findIndex(x => x.id === parseInt(idStr, 10));
+        const target = dir === 'up' ? idx - 1 : idx + 1;
+        if (idx < 0 || target < 0 || target >= state.budgetArticles.length) return;
+        const [item] = state.budgetArticles.splice(idx, 1);
+        state.budgetArticles.splice(target, 0, item);
+        saveState(true); renderBudget();
+      });
+      document.getElementById('fixedBudgetBody').addEventListener('input', (e) => {
+        const f = state.fixedItems.find(x => x.id === parseInt(e.target.dataset.fbId, 10));
+        if (!f) return;
+        f[e.target.dataset.fbF] = parseFloat(e.target.value) || 0;
+        saveState(true); renderBudget();
+      });
 
-      // Menu & Today's Menu Modal
-      document.getElementById('menuDaySelect').addEventListener('change', () => renderMenu(computeAll()));
-      function openTodaysMenu() {
-        const now = new Date();
-        const dowIdx = (now.getDay() + 6) % 7;
-        const m = state.menu[dowIdx] || state.menu[0];
-        document.getElementById('tmDateSub').textContent = now.toDateString();
-        document.getElementById('tmDayHeading').textContent = `${m.dayEn} (${m.day})`;
-        const vb = document.getElementById('tmVegBadge');
-        vb.textContent = m.veg ? 'Veg Day' : 'Non-Veg Day';
-        vb.className = m.veg ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800' : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
-        document.getElementById('tmMealsList').innerHTML = [
-          ['Morning Tiffin (ସକାଳ ଜଳଖିଆ)', '7:00 AM', m.breakfast],
-          ['Lunch (ମଧ୍ୟାହ୍ନ ଭୋଜନ)', '12:30 PM', m.lunch],
-          ['Evening Tiffin (ସନ୍ଧ୍ୟା ଜଳଖିଆ)', '4:30 PM', m.tiffin],
-          ['Dinner (ରାତ୍ରି ଭୋଜନ)', '7:30 PM', m.dinner]
-        ].map(([t, tm, v]) => `
-          <div class="rounded-xl border border-slate-200 p-3 space-y-1">
-            <div class="flex justify-between text-[11px] font-bold text-slate-500"><span>${t}</span><span>${tm}</span></div>
-            <div class="text-sm font-bold text-slate-900">${escapeHtml(v)}</div>
-          </div>`).join('');
-        const modal = document.getElementById('modalTodaysMenu');
-        modal.classList.remove('hidden'); modal.classList.add('flex');
-      }
+      // Menu & Today's Menu Modal Events
+      document.getElementById('btnToggleMenuEdit').addEventListener('click', () => { menuEditMode = !menuEditMode; renderMenu(computeAll()); });
+      document.getElementById('menuAllDaysContainer').addEventListener('input', (e) => {
+        const dIdx = parseInt(e.target.dataset.menuD, 10), f = e.target.dataset.menuF;
+        if (isNaN(dIdx) || !f) return;
+        state.menu[dIdx][f] = e.target.value;
+        saveState(true);
+      });
       document.getElementById('btnTodaysMenu').addEventListener('click', openTodaysMenu);
       ['btnCloseTodaysMenu', 'btnCloseTodaysMenu2'].forEach(id => document.getElementById(id).addEventListener('click', () => {
         document.getElementById('modalTodaysMenu').classList.add('hidden');
@@ -1749,9 +2663,27 @@
         if (d < getDaysInMonth(state.month)) { state.stockDate = `${state.month}-${String(d+1).padStart(2,'0')}`; renderStock(); }
       });
       document.getElementById('stockSearch').addEventListener('input', renderStock);
+      document.getElementById('btnCarryOpening').addEventListener('click', () => {
+        const d = parseInt(state.stockDate.slice(8,10), 10) || 1;
+        if (d <= 1) return showToast('Already on Day 1');
+        const prevDate = `${state.month}-${String(d-1).padStart(2,'0')}`;
+        const prevLedger = state.stockLedger[prevDate] || {};
+        if (!state.stockLedger[state.stockDate]) state.stockLedger[state.stockDate] = {};
+        getMergedStockItems().forEach(it => {
+          const p = prevLedger[it.id] || { opening: 0, received: 0, consumed: 0 };
+          const clos = Math.max(0, Math.round(((Number(p.opening)||0)+(Number(p.received)||0)-(Number(p.consumed)||0))*100)/100);
+          if (!state.stockLedger[state.stockDate][it.id]) state.stockLedger[state.stockDate][it.id] = { opening: 0, received: 0, consumed: 0 };
+          state.stockLedger[state.stockDate][it.id].opening = clos;
+        });
+        saveState(true); renderStock(); showToast(`Carried Day ${d-1} Closing to Day ${d} Opening`);
+      });
+      document.getElementById('btnClearStock').addEventListener('click', () => {
+        if (!confirm(`Clear stock entries for ${state.stockDate}?`)) return;
+        delete state.stockLedger[state.stockDate];
+        saveState(true); renderStock(); showToast('Cleared stock day');
+      });
       document.getElementById('stockBody').addEventListener('input', (e) => {
-        const id = parseInt(e.target.dataset.stId, 10);
-        const f = e.target.dataset.stF;
+        const id = parseInt(e.target.dataset.stId, 10), f = e.target.dataset.stF;
         if (!id || !f) return;
         if (!state.stockLedger[state.stockDate]) state.stockLedger[state.stockDate] = {};
         if (!state.stockLedger[state.stockDate][id]) state.stockLedger[state.stockDate][id] = { opening: 0, received: 0, consumed: 0 };
@@ -1762,6 +2694,11 @@
       // Settings Drawer Events
       document.getElementById('btnOpenSettings').addEventListener('click', () => document.getElementById('drawerSettings').classList.remove('hidden'));
       document.getElementById('btnCloseSettings').addEventListener('click', () => document.getElementById('drawerSettings').classList.add('hidden'));
+
+      document.getElementById('btnSetPrintPmsPdf').addEventListener('click', () => { document.getElementById('drawerSettings').classList.add('hidden'); triggerOfficialPrint('pms', { orientation: 'landscape', rowsPerPage: 20 }); });
+      document.getElementById('btnSetPrintVoucherPdf').addEventListener('click', () => { document.getElementById('drawerSettings').classList.add('hidden'); triggerOfficialPrint('voucher', { orientation: 'landscape', onlyNonZero: true, includeNonFoodGrid: true }); });
+      document.getElementById('btnPrintA4Land').addEventListener('click', () => { document.getElementById('drawerSettings').classList.add('hidden'); triggerOfficialPrint('pms-abstract', { orientation: 'landscape', rowsPerPage: 20 }); });
+      document.getElementById('btnPrintA4Port').addEventListener('click', () => { document.getElementById('drawerSettings').classList.add('hidden'); triggerOfficialPrint('pms-abstract', { orientation: 'portrait', rowsPerPage: 25 }); });
 
       document.getElementById('btnHostelGirls').addEventListener('click', () => {
         state = loadState('girls'); state.hostelType = 'girls'; saveState(false); attachSync(); renderAll(); showToast("Switched to Girls' Hostel");
@@ -1775,7 +2712,7 @@
         showToast(state.monthLocked ? 'Month Locked' : 'Month Unlocked');
       });
 
-      document.getElementById('btnPushCloud').addEventListener('click', () => { saveState(true); showToast('Pushed all data to cloud'); });
+      document.getElementById('btnPushCloud').addEventListener('click', () => { saveState(true); showToast(window.pmsOfflineMode ? 'Offline Mode active' : 'Pushed all data to cloud'); });
       document.getElementById('btnPullCloud').addEventListener('click', pullFromCloudManual);
 
       document.getElementById('btnSavePasswords').addEventListener('click', () => {
@@ -1786,12 +2723,12 @@
           document.getElementById('inpNewMatronPwd').value = '';
           document.getElementById('inpNewAsstPwd').value = '';
           showToast('Passwords updated in cloud');
-        });
+        }).catch(() => showToast('Cannot update passwords offline'));
       });
 
       document.getElementById('btnForceLogoutMatron').addEventListener('click', () => {
         if (!confirm('Force logout Matron on all devices now?')) return;
-        window.forceLogoutMatron().then(() => showToast('Matron signed out on all devices'));
+        window.forceLogoutMatron().then(() => showToast('Matron signed out on all devices')).catch(() => showToast('Offline Mode active'));
       });
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
@@ -1815,9 +2752,10 @@
         if (typeof XLSX === 'undefined') return showToast('Excel library loading...');
         const wb = XLSX.utils.book_new();
         const calc = computeAll();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(calc.rows.map(r => ({ Sl: r.sl, Name: r.name, Class: r.class, Caste: r.caste, Days: r.days, Meals: r.meals, MealAmt: r.mealPrice, TiffinAmt: r.tiffinPrice, TotalExp: r.totalExp, Unspent: r.unspent }))), 'PMS_Sheet');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(calc.rows.map(r => ({ Sl: r.sl, Name: r.name, Class: r.class, Caste: r.caste, Days: r.days, Meals: r.meals, MealAmt: r.mealPrice, TiffinAmt: r.tiffinPrice, DTH_Misc: r.dth, Sanit: r.san, Kitchen: r.kit, Toiletries: r.toil, TotalExp: r.totalExp, Unspent: r.unspent }))), 'PMS_Sheet');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.groceryVoucher), 'Grocery_Voucher');
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.budgetArticles), 'Budget');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.budgetArticles), 'Budget_Food');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.fixedItems), 'Budget_Fixed');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.menu), 'Odia_Menu');
         XLSX.writeFile(wb, `PMS_${state.hostelType}_${state.month}.xlsx`);
       });
@@ -1825,12 +2763,17 @@
       [
         ['setSchoolName', v => state.school.name = v],
         ['setAddress', v => state.school.address = v],
+        ['setDistrict', v => state.school.district = v],
+        ['setWeoBlock', v => state.school.weoBlock = v],
+        ['setResolution', v => state.school.resolution = v],
         ['setCeiling', v => state.rates.ceiling = Number(v) || 0],
         ['setTiffin', v => state.rates.tiffin = Number(v) || 0],
         ['setDthMisc', v => state.rates.dthMisc = Number(v) || 0],
         ['setSanitation', v => state.rates.sanitation = Number(v) || 0],
         ['setKitchen', v => state.rates.kitchen = Number(v) || 0],
-        ['setToiletries', v => state.rates.toiletries = Number(v) || 0]
+        ['setToiletries', v => state.rates.toiletries = Number(v) || 0],
+        ['setRiceRate', v => state.rates.riceRate = Number(v) || 0],
+        ['setKathaStd', v => state.rates.kathaStd = Number(v) || 0]
       ].forEach(([id, fn]) => document.getElementById(id).addEventListener('input', e => { fn(e.target.value); saveState(true); renderAll(); }));
 
       document.getElementById('btnResetDefault').addEventListener('click', () => {
