@@ -15,16 +15,51 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="pms-sync.js?v=8"></script>
+  <script src="pms-sync.js?v=9"></script>
   <style>
     :root {
       --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
     }
     body {
       font-family: var(--font-sans);
       background-color: #f1f5f9;
       color: #0f172a;
       padding-bottom: 74px;
+    }
+    #app-shell {
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+    tr.v5-active-row td {
+      background-color: #f0fdfa !important;
+    }
+    tr.v5-auto-adj td {
+      background-color: #fef3c7 !important;
+    }
+    #pdfCaptureOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #ffffff;
+      overflow: auto;
+    }
+    #pdfCaptureBanner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10000;
+      background: #0d5c4d;
+      color: #ffffff;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }
     .odia { font-family: 'Noto Sans Oriya', 'Inter', sans-serif; }
     body.matron-mode .asst-only,
@@ -450,6 +485,8 @@
           </div>
           <div class="no-print flex flex-wrap items-center gap-2">
             <input id="grocerySearch" type="text" placeholder="Filter Odia item..." class="flex-1 min-w-[150px] px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
+            <button id="btnAutoFillBudget" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold">Auto-Fill from Budget</button>
+            <button id="btnReSyncPmsVouchers" type="button" class="px-3 py-1.5 rounded-xl border border-teal-300 bg-teal-50 text-teal-900 text-xs font-bold">Re-Sync to PMS</button>
             <button id="btnAddGrocery" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Add</button>
             <button id="btnOpenVoucherPrint" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Print Voucher PDF</button>
           </div>
@@ -864,7 +901,7 @@
             <input id="setWeoBlock" type="text" placeholder="WEO Block" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
           </div>
           <textarea id="setResolution" rows="2" placeholder="Govt. Resolution Citation" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300"></textarea>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
             <label class="block"><span class="text-[11px] text-slate-600">Ceiling (₹)</span><input id="setCeiling" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
             <label class="block"><span class="text-[11px] text-slate-600">Tiffin (₹)</span><input id="setTiffin" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
             <label class="block"><span class="text-[11px] text-slate-600">DTH &amp; Misc (₹)</span><input id="setDthMisc" type="number" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-slate-300" /></label>
@@ -903,13 +940,59 @@
     </div>
   </div>
 
+  
+  <!-- Auto-Fill from Budget Modal (Fix #7) -->
+  <div id="modalAutoFillBudget" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+      <div class="bg-[#0d5c4d] text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-bold">Auto-Fill from Budget</h3>
+        <button id="btnCloseAutoFill" type="button" class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="rounded-xl bg-teal-50 border border-teal-200 p-2.5 space-y-1">
+          <div class="font-bold text-teal-900">Period Scaling Mode</div>
+          <label class="flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+            <input type="radio" name="afScale" value="prorated" checked class="accent-teal-700" />
+            <span>Pro-Rated to PMS Days Present (Default)</span>
+          </label>
+          <label class="flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+            <input type="radio" name="afScale" value="full" class="accent-teal-700" />
+            <span>Full Month (Budget Days)</span>
+          </label>
+        </div>
+        <div class="space-y-2">
+          <label class="flex items-start gap-2 font-semibold cursor-pointer">
+            <input id="afGvQty" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-teal-700" />
+            <span>Grocery Voucher-1 Quantities (scaled from Budget &amp; Active Boarders)</span>
+          </label>
+          <label class="flex items-start gap-2 font-semibold cursor-pointer">
+            <input id="afGvRate" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-teal-700" />
+            <span>Grocery Voucher-1 Rates (Market Price from Budget)</span>
+          </label>
+          <label class="flex items-start gap-2 font-semibold cursor-pointer">
+            <input id="afNonFood" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-teal-700" />
+            <span>Non-Food Per-Boarder Quantities &amp; Rice Transport</span>
+          </label>
+          <label class="flex items-start gap-2 font-semibold cursor-pointer">
+            <input id="afExtras" type="checkbox" class="mt-0.5 w-4 h-4 accent-teal-700" />
+            <span>Chicken/Fish &amp; Firewood from PMS / Budget</span>
+          </label>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button id="btnCancelAutoFill" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold">Cancel</button>
+          <button id="btnApplyAutoFill" type="button" class="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow">Apply Auto-Fill</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="no-print fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
 
   <script>
     (function () {
-      const STORAGE_PREFIX = 'pms_kendua_unified_v4_';
-      const BASELINE_PREFIX = 'pms_kendua_baseline_v4_';
+      const STORAGE_PREFIX = 'pms_kendua_unified_v5_';
+      const BASELINE_PREFIX = 'pms_kendua_baseline_v5_';
 
       // Embedded 1:1 APK Food, Wood & Weekly Menu definitions
       const APK_FOOD_BASE = [
@@ -1286,6 +1369,167 @@ const APK_WEEKLY_MENU_BASE = [
   }
 ];
 
+
+      
+      // ===== v5 ENHANCEMENTS =====
+      const DAY_KEYS_MON_FIRST = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      const DAY_EN_TO_KEY = { monday:'mon', tuesday:'tue', wednesday:'wed', thursday:'thu', friday:'fri', saturday:'sat', sunday:'sun' };
+      const isPhoneWidth = () => window.innerWidth < 768;
+      let activeGvCol = 'qty';      // 'qty' | 'rate' | 'product'
+      let activeBaCol = 'price';    // 'price' | 'aQty' | 'days'
+      let activeFbCol = 'price';    // 'price' | 'qty'
+      let autoAdjustedMap = {};     // { gvId: { from, to, delta } }
+      let autoAdjustedSummary = '';
+
+      function normalizeBudgetArticles(list) {
+        return (Array.isArray(list) ? list : []).map(a => {
+          const base = APK_FOOD_BY_ID[a.id] || {};
+          const pQty = (a.pQty !== undefined && a.pQty !== null && a.pQty !== '') ? Number(a.pQty) : (base.pQty || 0.01);
+          const times = (a.times !== undefined && a.times !== null && a.times !== '') ? Number(a.times) : (base.times || 1);
+          const aQtyRaw = (a.aQty !== undefined && a.aQty !== null && a.aQty !== '' && Number(a.aQty) > 0)
+            ? Number(a.aQty)
+            : ((a.qtyPerHead !== undefined && Number(a.qtyPerHead) > 0) ? Number(a.qtyPerHead) : (base.aQty || 0.01));
+          const rnd = (a.rnd !== undefined && a.rnd !== null && a.rnd !== '') ? Number(a.rnd) : (base.rnd !== undefined ? base.rnd : 2);
+          return {
+            id: a.id,
+            type: a.type || base.type || 'M_Groc.',
+            name: a.name || base.name || '',
+            unit: a.unit || base.unit || 'kg',
+            pQty, times,
+            price: (a.price !== undefined && a.price !== null) ? Number(a.price) : (base.price || 0),
+            aQty: aQtyRaw,
+            rnd,
+            days: (a.days !== undefined && a.days !== null) ? Number(a.days) : 30
+          };
+        });
+      }
+
+      function normalizeMenuDays(list) {
+        if (!Array.isArray(list) || !list.length) return buildDefaultMenuList();
+        return list.map((d, idx) => {
+          let key = d.key;
+          if (!key && d.dayEn) key = DAY_EN_TO_KEY[String(d.dayEn).trim().toLowerCase()];
+          if (!key) key = DAY_KEYS_MON_FIRST[idx] || 'mon';
+          return Object.assign({}, d, { key });
+        });
+      }
+
+      // Fix #7: Whole-rupee ±₹1 spread auto-adjust when 0 < |diff| < 20
+      function applyAutoAdjustGrocery(targetAmt) {
+        autoAdjustedMap = {};
+        autoAdjustedSummary = '';
+        const calcSum = () => state.groceryVoucher.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0);
+        const diff = Math.round(targetAmt - calcSum());
+        if (diff === 0 || Math.abs(diff) >= 20) return;
+
+        const dir = diff > 0 ? 1 : -1;
+        let rem = Math.abs(diff);
+
+        // Eligible whole-qty items (sorted small-to-medium qty >= 1 first)
+        const eligible = state.groceryVoucher
+          .filter(it => {
+            const q = Number(it.qty) || 0;
+            const r = Number(it.rate) || 0;
+            return q >= 1 && Math.abs(q - Math.round(q)) < 0.001 && (dir > 0 || r >= 2);
+          })
+          .sort((a, b) => Math.abs(a.qty) - Math.abs(b.qty));
+
+        // 1) Exact single-item match first
+        const exact = eligible.find(it => Math.round(it.qty) === rem);
+        if (exact) {
+          const oldRate = Number(exact.rate) || 0;
+          exact.rate = oldRate + dir;
+          autoAdjustedMap[exact.id] = { from: oldRate, to: exact.rate, delta: dir };
+          autoAdjustedSummary = `Auto-adjusted ${exact.product} (${dir > 0 ? '+' : ''}₹${dir})`;
+          return;
+        }
+
+        // 2) Greedy spread across smaller items (largest <= rem)
+        const desc = eligible.slice().sort((a, b) => b.qty - a.qty);
+        const picks = [];
+        for (const it of desc) {
+          const q = Math.round(it.qty);
+          if (q <= rem) {
+            const oldRate = Number(it.rate) || 0;
+            it.rate = oldRate + dir;
+            autoAdjustedMap[it.id] = { from: oldRate, to: it.rate, delta: dir };
+            picks.push(it);
+            rem -= q;
+            if (rem === 0) break;
+          }
+        }
+        if (picks.length) {
+          const totalAdj = picks.reduce((s, x) => s + Math.round(x.qty) * dir, 0);
+          autoAdjustedSummary = `Auto-adjusted ${picks.length} item${picks.length > 1 ? 's' : ''} (${totalAdj > 0 ? '+' : ''}₹${totalAdj} total)`;
+        }
+      }
+
+      // Sync Non-Food per-boarder quantities & Rice Transport from PMS sheet
+      function syncNonFoodFromPms(calc) {
+        const active = calc.totals.active;
+        const riceKg = calc.riceQty;
+        if (Array.isArray(state.nonFoodVouchers.dthMisc)) {
+          state.nonFoodVouchers.dthMisc.forEach(it => { it.qty = active; });
+        }
+        if (Array.isArray(state.nonFoodVouchers.toiletries)) {
+          state.nonFoodVouchers.toiletries.forEach(it => { it.qty = state.hostelType === 'boys' ? 0 : active; });
+        }
+        if (Array.isArray(state.nonFoodVouchers.kitchen)) {
+          state.nonFoodVouchers.kitchen.forEach(it => {
+            if (String(it.product).toLowerCase().includes('transport')) it.qty = riceKg;
+          });
+        }
+      }
+
+      // Fix #6: Vertical Keyboard Navigation (Enter / ArrowDown / ArrowUp)
+      document.addEventListener('keydown', (e) => {
+        if (!['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'date' || inp.type === 'month') return;
+        const tr = inp.closest('tr');
+        const tbody = tr && tr.closest('tbody');
+        if (!tbody) return;
+        e.preventDefault();
+        const colKey = inp.dataset.pmsDays ? 'pmsDays'
+          : inp.dataset.gvF ? 'gv:' + inp.dataset.gvF
+          : inp.dataset.baF ? 'ba:' + inp.dataset.baF
+          : inp.dataset.fbF ? 'fb:' + inp.dataset.fbF
+          : inp.dataset.stF ? 'st:' + inp.dataset.stF
+          : null;
+        if (!colKey) return;
+        const allInputs = Array.from(tbody.querySelectorAll('input')).filter(x => {
+          const k = x.dataset.pmsDays ? 'pmsDays'
+            : x.dataset.gvF ? 'gv:' + x.dataset.gvF
+            : x.dataset.baF ? 'ba:' + x.dataset.baF
+            : x.dataset.fbF ? 'fb:' + x.dataset.fbF
+            : x.dataset.stF ? 'st:' + x.dataset.stF
+            : null;
+          return k === colKey && !x.disabled;
+        });
+        const idx = allInputs.indexOf(inp);
+        const nextIdx = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
+        if (nextIdx >= 0 && nextIdx < allInputs.length) {
+          const target = allInputs[nextIdx];
+          target.focus();
+          if (typeof target.select === 'function') target.select();
+          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      });
+
+      document.addEventListener('focusin', (e) => {
+        document.querySelectorAll('tr.v5-active-row').forEach(r => r.classList.remove('v5-active-row'));
+        if (e.target && e.target.tagName === 'INPUT') {
+          const tr = e.target.closest('tr');
+          if (tr) tr.classList.add('v5-active-row');
+          if (typeof e.target.select === 'function' && e.target.type === 'number') {
+            setTimeout(() => e.target.select(), 10);
+          }
+        }
+      });
+
+      window.matchMedia('(max-width: 767px)').addEventListener('change', () => {
+        if (!isUserTyping()) renderAll();
+      });
 
       function getTodayStr() {
         const d = new Date();
@@ -2420,23 +2664,32 @@ const APK_WEEKLY_MENU_BASE = [
           return triggerOfficialPrint(jobKind, cfg);
         }
         const orient = cfg.orientation === 'portrait' ? 'portrait' : 'landscape';
-        const filename = `PMS_${jobKind.toUpperCase()}_${state.hostelType}_${state.month}.pdf`;
+        const filename = `PMS_${Array.isArray(jobKind) ? 'COMBINED' : jobKind.toUpperCase()}_${state.hostelType}_${state.month}.pdf`;
         showToast(shareMode ? 'Preparing PDF for sharing...' : 'Generating official PDF...');
 
+        const overlay = document.createElement('div');
+        overlay.id = 'pdfCaptureOverlay';
+        const banner = document.createElement('div');
+        banner.id = 'pdfCaptureBanner';
+        banner.textContent = shareMode ? 'Preparing Official PDF for sharing...' : 'Generating Official PDF...';
         const wrapper = document.createElement('div');
-        wrapper.style.position = 'fixed';
-        wrapper.style.left = '-9999px';
-        wrapper.style.top = '0';
         wrapper.style.width = orient === 'portrait' ? '760px' : '1090px';
+        wrapper.style.margin = '0 auto';
         wrapper.style.background = '#ffffff';
-        wrapper.innerHTML = buildReportHtml(jobKind, cfg);
-        document.body.appendChild(wrapper);
+        wrapper.innerHTML = Array.isArray(jobKind)
+          ? jobKind.map((k, i) => (i > 0 ? '<div class="print-page-break"></div>' : '') + buildReportHtml(k, cfg)).join('')
+          : buildReportHtml(jobKind, cfg);
+        overlay.appendChild(wrapper);
+        document.body.appendChild(overlay);
+        document.body.appendChild(banner);
+        if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+        await new Promise(r => setTimeout(r, 180));
 
         const opt = {
           margin: 5,
           filename,
           image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, logging: false },
+          html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: orient === 'portrait' ? 800 : 1120 },
           jsPDF: { unit: 'mm', format: 'a4', orientation: orient },
           pagebreak: { mode: ['css', 'legacy'], after: '.print-page-break' }
         };
@@ -2461,7 +2714,7 @@ const APK_WEEKLY_MENU_BASE = [
           showToast('Opening print dialog as fallback');
           triggerOfficialPrint(jobKind, cfg);
         } finally {
-          document.body.removeChild(wrapper);
+          if (overlay.parentNode) document.body.removeChild(overlay); if (banner.parentNode) document.body.removeChild(banner);
         }
       }
 
@@ -2545,23 +2798,35 @@ const APK_WEEKLY_MENU_BASE = [
         }
       }
 
+      let currentPickerMode = 'download';
       function openReportPicker(title, mode) {
+        currentPickerMode = mode;
         const items = [
-          { kind: 'pms-abstract', label: 'PMS Calculation Sheet + Abstract (Govt. Default)' },
-          { kind: 'pms', label: 'PMS Calculation Sheet Only' },
-          { kind: 'abstract', label: 'Official Abstract Only' },
+          { kind: 'pms', label: 'PMS Calculation Sheet', checked: true },
+          { kind: 'abstract', label: 'Official Abstract', checked: true },
           { kind: 'daily-att', label: 'Daily Roll Call Attendance' },
           { kind: 'monthly-att', label: 'Monthly Attendance Register (1–31)' },
           { kind: 'budget', label: 'Per Head Dietary Budget (16-Column A4)' },
           { kind: 'voucher', label: 'Odia Grocery & Non-Food Vouchers' },
           { kind: 'stock', label: '4-Row Daily Stock Register (Odia)' }
         ];
+        const btnLbl = mode === 'share' ? 'Share Combined PDF' : (mode === 'download' ? 'Download Combined PDF' : 'Print Selected');
         document.getElementById('reportPickerTitle').textContent = title;
-        document.getElementById('reportPickerList').innerHTML = items.map(it => `
-          <button type="button" data-pick-kind="${it.kind}" data-pick-mode="${mode}"
-            class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-teal-50 hover:border-teal-300 font-bold text-slate-800 transition">
-            ${it.label}
-          </button>`).join('');
+        document.getElementById('reportPickerList').innerHTML = `
+          <label class="flex items-center gap-2 pb-2 mb-1 border-b border-slate-200 font-extrabold text-teal-800 cursor-pointer">
+            <input id="rpSelectAll" type="checkbox" class="w-4 h-4 accent-teal-700" />
+            <span>Select All Reports</span>
+          </label>
+          <div class="space-y-1.5 max-h-[55vh] overflow-y-auto">
+            ${items.map(it => `
+              <label class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-teal-50 cursor-pointer font-bold text-slate-800">
+                <input type="checkbox" value="${it.kind}" class="rp-item-chk w-4 h-4 accent-teal-700" ${it.checked ? 'checked' : ''} />
+                <span>${it.label}</span>
+              </label>`).join('')}
+          </div>
+          <button id="btnRpProceed" type="button" class="w-full mt-3 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow">
+            ${btnLbl}
+          </button>`;
         const m = document.getElementById('modalReportPicker');
         m.classList.remove('hidden'); m.classList.add('flex');
       }
@@ -2569,17 +2834,25 @@ const APK_WEEKLY_MENU_BASE = [
         document.getElementById('modalReportPicker').classList.add('hidden');
         document.getElementById('modalReportPicker').classList.remove('flex');
       });
+      document.getElementById('reportPickerList').addEventListener('change', (e) => {
+        if (e.target.id === 'rpSelectAll') {
+          document.querySelectorAll('.rp-item-chk').forEach(c => { c.checked = e.target.checked; });
+        }
+      });
       document.getElementById('reportPickerList').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-pick-kind]');
-        if (!btn) return;
+        if (e.target.id !== 'btnRpProceed') return;
+        const selected = Array.from(document.querySelectorAll('.rp-item-chk:checked')).map(c => c.value);
+        if (!selected.length) return showToast('Select at least one report');
         document.getElementById('modalReportPicker').classList.add('hidden');
         document.getElementById('modalReportPicker').classList.remove('flex');
-        const kind = btn.dataset.pickKind;
-        const mode = btn.dataset.pickMode;
-        if (mode === 'download') {
-          generatePdfBlobOrDownload(kind, { orientation: 'landscape', rowsPerPage: 20, layout: '2-page', onlyNonZero: true, includeNonFoodGrid: true, startDay: 1, endDay: getDaysInMonth(state.month), hideZeroItems: true, includeMenuColumn: false }, false);
+        const cfg = { orientation: 'landscape', rowsPerPage: 20, layout: '2-page', onlyNonZero: true, includeNonFoodGrid: true, startDay: 1, endDay: getDaysInMonth(state.month), hideZeroItems: true, includeMenuColumn: false };
+        if (currentPickerMode === 'print') {
+          document.getElementById('dynamicPageOrientation').textContent = '@page { size: 297mm 210mm; margin: 6mm; }';
+          document.getElementById('official-print-portal').innerHTML = selected.map((k, i) => (i > 0 ? '<div class="print-page-break"></div>' : '') + buildReportHtml(k, cfg)).join('');
+          document.body.classList.add('portal-printing');
+          setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('portal-printing'), 400); }, 140);
         } else {
-          openSetupForReport(kind, mode);
+          generatePdfBlobOrDownload(selected.length === 1 ? selected[0] : selected, cfg, currentPickerMode === 'share');
         }
       });
 
@@ -2614,7 +2887,7 @@ const APK_WEEKLY_MENU_BASE = [
       function updateVoucherSummaryInPlace(calc) {
         const diff = Math.round((calc.groceryTarget - calc.groceryActual) * 100) / 100;
         const badge = document.getElementById('groceryDiffBadge');
-        badge.textContent = Math.abs(diff) < 0.5 ? 'Matched' : `Diff: ${diff > 0 ? '+' : '-'}₹${fmtINR(Math.abs(diff))}`;
+        badge.textContent = Math.abs(diff) < 0.5 ? (autoAdjustedSummary ? `Matched • ${autoAdjustedSummary}` : 'Matched') : `Diff: ${diff > 0 ? '+' : '-'}₹${fmtINR(Math.abs(diff))}`;
         badge.className = Math.abs(diff) < 0.5 ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800' : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
         document.getElementById('groceryTargetAmt').textContent = '₹' + fmtINR(calc.groceryTarget);
         document.getElementById('groceryActualAmt').textContent = '₹' + fmtINR(calc.groceryActual);
@@ -2820,7 +3093,7 @@ const APK_WEEKLY_MENU_BASE = [
         const q = (document.getElementById('grocerySearch').value || '').trim().toLowerCase();
         const items = state.groceryVoucher.filter(it => !q || it.product.toLowerCase().includes(q));
         document.getElementById('groceryBody').innerHTML = items.map((it, i) => `
-          <tr data-gv-row="${it.id}">
+          <tr data-gv-row="${it.id}" class="${autoAdjustedMap[it.id] ? 'v5-auto-adj' : ''}">
             <td class="text-center text-slate-500">${i + 1}</td>
             <td><input type="text" value="${escapeHtml(it.product)}" data-gv-id="${it.id}" data-gv-f="product" class="input-cell text-left odia" /></td>
             <td><input type="number" step="0.1" value="${it.qty}" data-gv-id="${it.id}" data-gv-f="qty" class="input-cell" /></td>
@@ -3281,11 +3554,11 @@ const APK_WEEKLY_MENU_BASE = [
             if (extra.foodExtras) state.foodExtras = extra.foodExtras;
             if (Array.isArray(extra.groceryVoucher)) state.groceryVoucher = extra.groceryVoucher;
             if (extra.nonFoodVouchers) state.nonFoodVouchers = extra.nonFoodVouchers;
-            if (Array.isArray(extra.budgetArticles)) state.budgetArticles = extra.budgetArticles;
+            if (Array.isArray(extra.budgetArticles)) state.budgetArticles = normalizeBudgetArticles(extra.budgetArticles);
             if (Array.isArray(extra.fixedItems)) state.fixedItems = extra.fixedItems;
             if (extra.stock) state.stock = extra.stock;
             else if (extra.stockLedger) state.stock = extra.stockLedger;
-            if (Array.isArray(extra.menu)) state.menu = extra.menu;
+            if (Array.isArray(extra.menu)) state.menu = normalizeMenuDays(extra.menu);
             saveState(false);
             if (isUserTyping()) { deferredRenderPending = true; } else renderAll();
           }
@@ -3946,6 +4219,56 @@ const APK_WEEKLY_MENU_BASE = [
           state = createDefaultState(state.hostelType);
           saveState(true, true); renderAll(); showToast('Reset to initial defaults');
         });
+      });
+
+      
+      document.getElementById('btnAutoFillBudget').addEventListener('click', () => {
+        const m = document.getElementById('modalAutoFillBudget');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      ['btnCloseAutoFill', 'btnCancelAutoFill'].forEach(id => document.getElementById(id).addEventListener('click', () => {
+        const m = document.getElementById('modalAutoFillBudget');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      }));
+      document.getElementById('btnApplyAutoFill').addEventListener('click', () => {
+        const scaleMode = (document.querySelector('input[name="afScale"]:checked') || {}).value || 'prorated';
+        const doQty = document.getElementById('afGvQty').checked;
+        const doRate = document.getElementById('afGvRate').checked;
+        const doNf = document.getElementById('afNonFood').checked;
+        const doEx = document.getElementById('afExtras').checked;
+        const calc = computeAll();
+        const active = Math.max(1, calc.totals.active || state.boarders.length);
+        const ratio = scaleMode === 'full' ? 1 : (calc.totals.days / (active * calc.dim));
+
+        if (doNf) syncNonFoodFromPms(calc);
+        if (doEx && calc.budget.foodMap[42]) {
+          state.foodExtras.chickenQty = Math.round(calc.budget.foodMap[42].monthlyHostelReq * ratio * 100) / 100;
+          state.foodExtras.chickenRate = calc.budget.foodMap[42].price;
+        }
+        // Simple direct ID/name map for Budget -> Grocery Voucher-1
+        const nameToBudget = new Map();
+        calc.budget.foodList.forEach(b => nameToBudget.set(b.name.replace('ଡ଼','ଡ').trim(), b));
+        state.groceryVoucher.forEach(gv => {
+          const match = nameToBudget.get(String(gv.product).replace('ଡ଼','ଡ').trim());
+          if (!match) return;
+          if (doQty) gv.qty = Math.round(match.monthlyHostelReq * ratio * 100) / 100;
+          if (doRate) gv.rate = match.price;
+        });
+        const newCalc = computeAll();
+        applyAutoAdjustGrocery(newCalc.groceryTarget);
+        saveState(true, true);
+        const m = document.getElementById('modalAutoFillBudget');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        renderVouchers(computeAll());
+        showToast('Auto-filled Vouchers from Budget & PMS');
+      });
+      document.getElementById('btnReSyncPmsVouchers').addEventListener('click', () => {
+        const calc = computeAll();
+        syncNonFoodFromPms(calc);
+        applyAutoAdjustGrocery(calc.groceryTarget);
+        saveState(true, true);
+        renderVouchers(computeAll());
+        showToast(autoAdjustedSummary ? `Synced to PMS • ${autoAdjustedSummary}` : 'Re-synced Vouchers to PMS Sheet');
       });
 
       // Initial Boot
