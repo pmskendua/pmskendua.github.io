@@ -101,7 +101,7 @@
       border-color: #0f766e !important;
     }
 
-    /* Official Government Print / PDF Portal Styles (v13 Proportional Widths & Row Heights) */
+    /* Official Government Print / PDF Portal Styles (v14 Crisp Odia + Auto SVG Headers) */
     .v6-pdf-page {
       width: 100% !important;
       max-width: 100% !important;
@@ -215,6 +215,24 @@
       vertical-align: middle !important;
       word-break: normal;
       overflow-wrap: break-word;
+    }
+    .v6-pdf-page .odia {
+      font-family: 'Noto Sans Oriya', 'Kalinga', sans-serif !important;
+      font-weight: 600 !important;
+      letter-spacing: 0 !important;
+      font-synthesis: none !important;
+      white-space: normal !important;
+      overflow-wrap: break-word !important;
+      word-break: normal !important;
+    }
+    .v7-pms-page .official-print-table td.text-left,
+    .v7-budget-page .official-print-table td.text-left,
+    .v7-stock-page .official-print-table td.text-left,
+    .v7-voucher-page .official-print-table td.text-left,
+    .v7-att-page .official-print-table td.text-left {
+      white-space: normal !important;
+      overflow-wrap: break-word !important;
+      word-break: normal !important;
     }
     #official-print-portal { display: none; }
 
@@ -2459,18 +2477,21 @@ const APK_WEEKLY_MENU_BASE = [
       });
 
       // ---------- OFFICIAL GOVERNMENT PRINT / PDF ENGINE (FIXES #7, #12, #13, #14, #17, #20) ----------
-      function svgVHeader(lines, w, h, fontSize) {
+      function svgVHeader(lines, w, minH, fontSize) {
         const fs = fontSize || 9.5;
         const arr = Array.isArray(lines) ? lines : [lines];
-        const cx = w / 2;
+        const maxChars = Math.max(...arr.map(t => String(t || '').length), 1);
+        const h = Math.max(minH || 64, Math.ceil(maxChars * fs * 0.68) + 14);
+        const lineGap = fs + 2.2;
+        const finalW = Math.max(w || 22, Math.ceil(arr.length * lineGap) + 6);
+        const cx = finalW / 2;
         const cy = h / 2;
-        const lineGap = fs + 2;
         const startOffset = -((arr.length - 1) * lineGap) / 2;
         const tspans = arr.map((txt, i) => {
           const dy = startOffset + i * lineGap;
           return `<text x="${cx}" y="${cy + dy}" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="${fs}" font-weight="700" fill="#000000" transform="rotate(-90 ${cx} ${cy})">${escapeHtml(txt)}</text>`;
         }).join('');
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin:0 auto;">${tspans}</svg>`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${finalW}" height="${h}" viewBox="0 0 ${finalW} ${h}" style="display:block;margin:0 auto;">${tspans}</svg>`;
       }
 
       function buildPmsPagesHtml(calc, rowsPerPage) {
@@ -2495,7 +2516,7 @@ const APK_WEEKLY_MENU_BASE = [
           const rowsHtml = chunk.map(row => `
             <tr>
               <td class="text-center font-bold">${row.sl}</td>
-              <td class="text-left font-bold whitespace-nowrap" style="padding-left:5px !important;">${escapeHtml(row.name)}</td>
+              <td class="text-left font-bold" style="padding-left:5px !important;">${escapeHtml(row.name)}</td>
               <td class="text-center font-bold">${escapeHtml(row.class)}</td>
               <td class="text-center font-bold">${escapeHtml(row.caste)}</td>
               <td class="text-center">${row.days}</td>
@@ -2567,23 +2588,23 @@ const APK_WEEKLY_MENU_BASE = [
                     <tr>
                       <th rowspan="2" style="font-weight:800;background:#fff !important;">Sl.<br/>No.</th>
                       <th rowspan="2" style="font-weight:800;font-size:10px !important;background:#fff !important;">Name of the<br/>Boarders</th>
-                      ${vth(['Class'], 22, 78, true)}
-                      ${vth(['Caste'], 22, 78, true)}
-                      ${vth(['No. of days', 'Present'], 30, 78, true)}
-                      ${vth(['No. of Meals', 'Consumed'], 32, 78, true)}
-                      ${vth(['Rate Per Meal'], 26, 78, true)}
-                      ${vth(['Rate Per Tiffin', 'Per Day'], 30, 78, true)}
+                      ${vth(['Class'], 22, 96, true)}
+                      ${vth(['Caste'], 22, 96, true)}
+                      ${vth(['No. of days', 'Present'], 30, 96, true)}
+                      ${vth(['No. of Meals', 'Consumed'], 32, 96, true)}
+                      ${vth(['Rate Per Meal'], 26, 96, true)}
+                      ${vth(['Rate Per Tiffin', 'Per Day'], 30, 96, true)}
                       <th colspan="6" style="font-weight:800;font-size:10px !important;padding:3px 2px !important;background:#fff !important;">VARIOUS EXPENDITURE FOR THE MONTH</th>
                       <th rowspan="2" style="font-weight:800;font-size:8px !important;line-height:1.2;background:#fff !important;">TOTAL<br/>EXPENDITURE<br/>INCURRED<br/>DURING THE<br/>MONTH</th>
                       <th rowspan="2" style="font-weight:800;font-size:8.5px !important;line-height:1.2;background:#fff !important;">Unspent<br/>Amount</th>
                     </tr>
                     <tr>
-                      ${vth(['MEAL PRICE'], 24, 62, false)}
-                      ${vth(['TIFFIN PRICE'], 24, 62, false)}
-                      ${vth(['DTH & MISC.'], 24, 62, false)}
-                      ${vth(['SANITATION'], 24, 62, false)}
-                      ${vth(['KITCHEN', 'MANAGEMENT'], 30, 62, false)}
-                      ${vth(['TOILETRIES', `ETC.(${genderCap})`], 30, 62, false)}
+                      ${vth(['MEAL PRICE'], 24, 76, false)}
+                      ${vth(['TIFFIN PRICE'], 24, 76, false)}
+                      ${vth(['DTH & MISC.'], 24, 76, false)}
+                      ${vth(['SANITATION'], 24, 76, false)}
+                      ${vth(['KITCHEN', 'MANAGEMENT'], 30, 76, false)}
+                      ${vth(['TOILETRIES', `ETC.(${genderCap})`], 30, 76, false)}
                     </tr>
                     <tr style="font-size:8.5px;font-weight:700;text-align:center;background:#fff;">
                       ${Array.from({length:16}, (_,n)=>`<td style="padding:1.5px 2px !important;">${n+1}</td>`).join('')}
@@ -2799,8 +2820,8 @@ const APK_WEEKLY_MENU_BASE = [
               </colgroup>
               <thead>
                 <tr style="background:#f1f5f9;">
-                  <th>Sl</th><th class="text-left">ଦ୍ରବ୍ୟ (Product)</th><th>Qty</th><th>Rate</th><th>Total</th>
-                  <th>Sl</th><th class="text-left">ଦ୍ରବ୍ୟ (Product)</th><th>Qty</th><th>Rate</th><th>Total</th>
+                  <th>Sl</th><th class="text-left odia">ଦ୍ରବ୍ୟ (Product)</th><th>Qty</th><th>Rate</th><th>Total</th>
+                  <th>Sl</th><th class="text-left odia">ଦ୍ରବ୍ୟ (Product)</th><th>Qty</th><th>Rate</th><th>Total</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
@@ -3014,7 +3035,7 @@ const APK_WEEKLY_MENU_BASE = [
                   <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};color:${nv.isNonVeg ? '#9f1239' : '#0f172a'};">${rIdx === 0 ? `${pad2(d)}-${pad2(mo)}` : ''}</td>
                   <td class="text-center font-bold" style="background:${nv.isNonVeg ? '#ffe4e6' : '#f8fafc'};">${rIdx === 0 ? `${DAY_SHORT[dow]} ${nv.icon}<div style="font-size:6.8px;">(${getStockBoarders(calc)})</div>` : ''}</td>
                   ${cfg.includeMenuColumn ? `<td class="odia" style="background:#fff;font-size:7px;max-width:105px;">${rIdx === 0 ? escapeHtml(menuBrief) : ''}</td>` : ''}
-                  <td class="text-left odia font-bold" style="white-space:nowrap;">${rd.label}</td>
+                  <td class="text-left odia">${rd.label}</td>
                   ${band.map(it => {
                     const row = (ledger.byItem[it.primaryId] || [])[d - 1] || { opening:0, received:0, available:0, actual:0 };
                     const val = row[rd.key] || 0;
@@ -3028,7 +3049,7 @@ const APK_WEEKLY_MENU_BASE = [
                 <div style="border:2px solid #000;background:#d9ead3;text-align:center;padding:3px 6px;font-weight:800;font-size:11.5px;">
                   ${escapeHtml(state.school.name.toUpperCase())} — DAILY STOCK REGISTER (${escapeHtml(mUpper)})
                 </div>
-                <div style="text-align:center;font-size:8.5px;font-weight:700;margin:2px 0 3px;">
+                <div class="odia" style="text-align:center;font-size:8.5px;margin:2px 0 3px;">
                   Days ${days[0]}–${days[days.length - 1]} &nbsp;|&nbsp; Items ${itemStart}–${itemEnd} of ${itemsToPrint.length} &nbsp;|&nbsp; ବଳକା (Open) &bull; ଜମା (Recv) &bull; ମୋଟ (Total) &bull; ମୋଟ ଖର୍ଚ୍ଚ (Used) &nbsp;|&nbsp; Page ${pageCounter} of ${totalPages}
                 </div>
                 <table class="official-print-table tabular-nums" style="table-layout:fixed;">
@@ -3043,7 +3064,7 @@ const APK_WEEKLY_MENU_BASE = [
                       <th>Date</th>
                       <th>Day</th>
                       ${cfg.includeMenuColumn ? '<th class="text-left">Menu</th>' : ''}
-                      <th class="text-left">Row (ବିବରଣୀ)</th>
+                      <th class="text-left odia">Row (ବିବରଣୀ)</th>
                       ${band.map(it => `<th class="text-center odia">${escapeHtml(it.name)}<div style="font-size:7px;font-weight:600;">(${escapeHtml(it.unit)})</div></th>`).join('')}
                     </tr>
                   </thead>
@@ -3116,8 +3137,20 @@ const APK_WEEKLY_MENU_BASE = [
         overlay.appendChild(wrapper);
         document.body.appendChild(overlay);
         document.body.appendChild(banner);
-        if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
-        await new Promise(r => setTimeout(r, 180));
+        if (document.fonts) {
+          try {
+            if (typeof document.fonts.load === 'function') {
+              await Promise.all([
+                document.fonts.load('400 12px "Noto Sans Oriya"'),
+                document.fonts.load('600 12px "Noto Sans Oriya"'),
+                document.fonts.load('700 12px "Noto Sans Oriya"'),
+                document.fonts.load('700 12px "Inter"')
+              ]);
+            }
+            if (document.fonts.ready) await document.fonts.ready;
+          } catch (e) {}
+        }
+        await new Promise(r => setTimeout(r, 220));
 
         try {
           const pageEls = Array.from(wrapper.querySelectorAll('.v6-pdf-page'));
@@ -3143,7 +3176,7 @@ const APK_WEEKLY_MENU_BASE = [
             const el = pageEls[i];
             el.style.width = captureW + 'px';
             const h2cOpts = {
-              scale: 2,
+              scale: 2.5,
               useCORS: true,
               logging: false,
               backgroundColor: '#ffffff',
@@ -3166,7 +3199,7 @@ const APK_WEEKLY_MENU_BASE = [
             const drawH = canvas.height * scale;
             const x = margin + (maxW - drawW) / 2;
             const y = margin;
-            const imgData = canvas.toDataURL('image/jpeg', 0.96);
+            const imgData = canvas.toDataURL('image/jpeg', 0.98);
             pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
           }
 
