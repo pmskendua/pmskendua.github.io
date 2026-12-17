@@ -15,7 +15,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="pms-sync.js?v=12"></script>
+  <script src="pms-sync.js?v=13"></script>
   <style>
     :root {
       --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -1091,8 +1091,8 @@
 
   <script>
     (function () {
-      const STORAGE_PREFIX = 'pms_kendua_unified_v8_';
-      const BASELINE_PREFIX = 'pms_kendua_baseline_v8_';
+      const STORAGE_PREFIX = 'pms_kendua_unified_v9_';
+      const BASELINE_PREFIX = 'pms_kendua_baseline_v9_';
 
       // Embedded 1:1 APK Food, Wood & Weekly Menu definitions
       const APK_FOOD_BASE = [
@@ -1473,64 +1473,6 @@ const APK_WEEKLY_MENU_BASE = [
       
       
       
-      // ===== v7 ENHANCEMENTS =====
-      let customStockBoarders = null;
-      let allowBudgetRateQtyEdit = false;
-      let lastBudgetMonth = state.month;
-
-      function getStockBoarders(calc) {
-        return customStockBoarders !== null ? Math.max(1, customStockBoarders) : (calc.totals.active || state.boarders.length || 1);
-      }
-
-      // Update Budget days when switching months
-      function syncBudgetDaysForMonth(mStr) {
-        const w = getMonthWeekdays(mStr);
-        state.budgetArticles.forEach(a => {
-          const base = APK_FOOD_BY_ID[a.id];
-          if (base && typeof base.daysFn === 'function') {
-            a.days = Math.round(base.daysFn(w) * 100) / 100;
-          } else {
-            a.days = w.total;
-          }
-        });
-      }
-
-      // Vertical tab / Enter / Arrow navigation across inputs in same column (including numeric keypad ->| Tab)
-      document.addEventListener('keydown', (e) => {
-        const isNextKey = e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.key === 'Tab' && !e.shiftKey);
-        if (!isNextKey) return;
-        const inp = e.target;
-        if (!inp || inp.tagName !== 'INPUT' || inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'date' || inp.type === 'month') return;
-        const tr = inp.closest('tr');
-        const tbody = tr && tr.closest('tbody');
-        if (!tbody) return;
-        const colKey = inp.dataset.pmsDays ? 'pmsDays'
-          : inp.dataset.gvF ? 'gv:' + inp.dataset.gvF
-          : inp.dataset.baF ? 'ba:' + inp.dataset.baF
-          : inp.dataset.fbF ? 'fb:' + inp.dataset.fbF
-          : inp.dataset.stF ? 'st:' + inp.dataset.stF
-          : null;
-        if (!colKey) return;
-        const allInputs = Array.from(tbody.querySelectorAll('input')).filter(x => {
-          const k = x.dataset.pmsDays ? 'pmsDays'
-            : x.dataset.gvF ? 'gv:' + x.dataset.gvF
-            : x.dataset.baF ? 'ba:' + x.dataset.baF
-            : x.dataset.fbF ? 'fb:' + x.dataset.fbF
-            : x.dataset.stF ? 'st:' + x.dataset.stF
-            : null;
-          return k === colKey && !x.disabled && !x.readOnly;
-        });
-        const idx = allInputs.indexOf(inp);
-        const nextIdx = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
-        if (nextIdx >= 0 && nextIdx < allInputs.length) {
-          e.preventDefault();
-          const target = allInputs[nextIdx];
-          target.focus();
-          if (typeof target.select === 'function') target.select();
-          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        }
-      }, true);
-
       // ===== v6 ENHANCEMENTS =====
       let customBudgetStrength = null; // null = follow active boarders
 
@@ -2004,6 +1946,64 @@ const APK_WEEKLY_MENU_BASE = [
       }
 
       let state = loadState(currentHostel);
+
+// ===== v7 ENHANCEMENTS =====
+      let customStockBoarders = null;
+      let allowBudgetRateQtyEdit = false;
+      let lastBudgetMonth = state.month;
+
+      function getStockBoarders(calc) {
+        return customStockBoarders !== null ? Math.max(1, customStockBoarders) : (calc.totals.active || state.boarders.length || 1);
+      }
+
+      // Update Budget days when switching months
+      function syncBudgetDaysForMonth(mStr) {
+        const w = getMonthWeekdays(mStr);
+        state.budgetArticles.forEach(a => {
+          const base = APK_FOOD_BY_ID[a.id];
+          if (base && typeof base.daysFn === 'function') {
+            a.days = Math.round(base.daysFn(w) * 100) / 100;
+          } else {
+            a.days = w.total;
+          }
+        });
+      }
+
+      // Vertical tab / Enter / Arrow navigation across inputs in same column (including numeric keypad ->| Tab)
+      document.addEventListener('keydown', (e) => {
+        const isNextKey = e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.key === 'Tab' && !e.shiftKey);
+        if (!isNextKey) return;
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'date' || inp.type === 'month') return;
+        const tr = inp.closest('tr');
+        const tbody = tr && tr.closest('tbody');
+        if (!tbody) return;
+        const colKey = inp.dataset.pmsDays ? 'pmsDays'
+          : inp.dataset.gvF ? 'gv:' + inp.dataset.gvF
+          : inp.dataset.baF ? 'ba:' + inp.dataset.baF
+          : inp.dataset.fbF ? 'fb:' + inp.dataset.fbF
+          : inp.dataset.stF ? 'st:' + inp.dataset.stF
+          : null;
+        if (!colKey) return;
+        const allInputs = Array.from(tbody.querySelectorAll('input')).filter(x => {
+          const k = x.dataset.pmsDays ? 'pmsDays'
+            : x.dataset.gvF ? 'gv:' + x.dataset.gvF
+            : x.dataset.baF ? 'ba:' + x.dataset.baF
+            : x.dataset.fbF ? 'fb:' + x.dataset.fbF
+            : x.dataset.stF ? 'st:' + x.dataset.stF
+            : null;
+          return k === colKey && !x.disabled && !x.readOnly;
+        });
+        const idx = allInputs.indexOf(inp);
+        const nextIdx = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
+        if (nextIdx >= 0 && nextIdx < allInputs.length) {
+          e.preventDefault();
+          const target = allInputs[nextIdx];
+          target.focus();
+          if (typeof target.select === 'function') target.select();
+          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      }, true);
       let activeMainTab = 'pms';
       let activePmsSub = 'sheet';
       let activeBudgetCat = 'ALL';
@@ -3740,7 +3740,7 @@ const APK_WEEKLY_MENU_BASE = [
       }
 
       function safeRun(fn, label) {
-        try { fn(); } catch (err) { console.warn('[PMS v8 ' + label + ']', err); }
+        try { fn(); } catch (err) { console.warn('[PMS v9 ' + label + ']', err); }
       }
 
       function renderAll() {
