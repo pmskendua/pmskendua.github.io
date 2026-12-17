@@ -101,7 +101,7 @@
       border-color: #0f766e !important;
     }
 
-    /* Official Government Print / PDF Portal Styles (v10 Zero-Overflow Engine) */
+    /* Official Government Print / PDF Portal Styles (v11 Full-Page Fit Engine) */
     .v6-pdf-page {
       width: 100% !important;
       max-width: 100% !important;
@@ -113,49 +113,74 @@
       padding: 6px 8px !important;
       color: #000000 !important;
     }
+    .v7-pms-page {
+      min-height: 740px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+    }
     .v7-pms-page .official-print-table th,
     .v7-pms-page .official-print-table td {
-      padding: 2.5px 3px !important;
-      font-size: 8.5px !important;
-      line-height: 1.2 !important;
+      padding: 5px 4px !important;
+      font-size: 10.5px !important;
+      line-height: 1.25 !important;
     }
     .v7-pms-page .official-print-table thead th {
-      font-size: 7.6px !important;
-      line-height: 1.15 !important;
+      font-size: 9px !important;
+      line-height: 1.2 !important;
       vertical-align: middle !important;
       text-align: center !important;
       background: #f1f5f9 !important;
     }
+    .v7-abstract-page {
+      min-height: 740px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      padding: 12px 10px !important;
+    }
+    .v7-abstract-page .official-print-table th,
+    .v7-abstract-page .official-print-table td {
+      padding: 9px 6px !important;
+      font-size: 11.5px !important;
+      line-height: 1.3 !important;
+    }
     .v7-budget-page .official-print-table th,
     .v7-budget-page .official-print-table td {
-      padding: 1.2px 2.5px !important;
-      font-size: 7.5px !important;
-      line-height: 1.15 !important;
+      padding: 1.8px 3px !important;
+      font-size: 8.2px !important;
+      line-height: 1.2 !important;
     }
     .v7-stock-page .official-print-table th,
     .v7-stock-page .official-print-table td {
-      padding: 1.4px 2.5px !important;
-      font-size: 7.6px !important;
-      line-height: 1.15 !important;
+      padding: 2.2px 3px !important;
+      font-size: 8.4px !important;
+      line-height: 1.2 !important;
     }
     .v7-att-page .official-print-table th,
     .v7-att-page .official-print-table td {
-      padding: 1.6px 3px !important;
-      font-size: 8px !important;
-      line-height: 1.15 !important;
+      padding: 2.2px 4px !important;
+      font-size: 9px !important;
+      line-height: 1.2 !important;
+    }
+    .v7-voucher-page .official-print-table th,
+    .v7-voucher-page .official-print-table td {
+      padding: 3px 4px !important;
+      font-size: 9.5px !important;
+      line-height: 1.2 !important;
     }
     .official-print-table {
       width: 100% !important;
       max-width: 100% !important;
       border-collapse: collapse;
       table-layout: auto;
-      font-size: 8.2px;
+      font-size: 9px;
       color: #000000;
     }
     .official-print-table th,
     .official-print-table td {
       border: 1px solid #000000 !important;
-      padding: 2px 3px !important;
+      padding: 2.5px 4px !important;
       word-break: break-word;
     }
     #official-print-portal { display: none; }
@@ -2461,7 +2486,8 @@ const APK_WEEKLY_MENU_BASE = [
 
           return `
             <div class="v6-pdf-page v7-pms-page">
-              <div style="border:1.5px solid #000;margin-bottom:5px;">
+              <div>
+              <div style="border:1.5px solid #000;margin-bottom:6px;">
                 <div style="text-align:center;font-weight:800;font-size:12px;padding:4px;border-bottom:1px solid #000;">
                   P.M.S. CALCULATION SHEET FOR ${genderUpper} BOARDERS OF ${escapeHtml(state.school.name.toUpperCase())}
                 </div>
@@ -2504,8 +2530,11 @@ const APK_WEEKLY_MENU_BASE = [
                 </thead>
                 <tbody>${rowsHtml}${totalRowHtml}</tbody>
               </table>
+              </div>
+              <div>
               ${footerHtml}
-              <div style="text-align:center;font-size:8.5px;color:#334155;margin-top:6px;">Page ${idx+1} of ${totalPages}</div>
+              <div style="text-align:center;font-size:9.5px;color:#334155;margin-top:6px;">Page ${idx+1} of ${totalPages}</div>
+              </div>
             </div>`;
         }).join('');
       }
@@ -2524,35 +2553,37 @@ const APK_WEEKLY_MENU_BASE = [
             <td class="text-right font-bold">${fmt2(g.totalExp)}</td><td class="text-right font-bold">${fmt2(g.unspent)}</td>
           </tr>`;
         return `
-          <div class="v6-pdf-page">
-            <div style="border:1.5px solid #000;text-align:center;padding:6px;margin-bottom:8px;background:#d9ead3;">
-              <div style="font-weight:800;font-size:13px;">ABSTRACT OF P.M.S. CALCULATION OF ST/SC ${genderUpper} BOARDERS FOR ${escapeHtml(mUpper)}</div>
-              <div style="font-size:10.5px;font-weight:700;margin-top:2px;">${escapeHtml(state.school.name.toUpperCase())}, ${escapeHtml(state.school.address)}</div>
-              <div style="font-size:9px;margin-top:2px;">${escapeHtml(state.school.resolution)}</div>
+          <div class="v6-pdf-page v7-abstract-page">
+            <div>
+              <div style="border:1.5px solid #000;text-align:center;padding:10px 8px;margin-bottom:16px;background:#d9ead3;">
+                <div style="font-weight:800;font-size:15px;">ABSTRACT OF P.M.S. CALCULATION OF ST/SC ${genderUpper} BOARDERS FOR ${escapeHtml(mUpper)}</div>
+                <div style="font-size:12px;font-weight:700;margin-top:4px;">${escapeHtml(state.school.name.toUpperCase())}, ${escapeHtml(state.school.address)}</div>
+                <div style="font-size:10px;margin-top:4px;">${escapeHtml(state.school.resolution)}</div>
+              </div>
+              <table class="official-print-table tabular-nums">
+                <thead>
+                  <tr style="background:#f1f5f9;">
+                    <th class="text-left">Category</th><th>Total</th><th>Active</th><th>Days</th><th>Meals</th>
+                    <th>Meal (₹)</th><th>Tiffin (₹)</th><th>DTH/Misc</th><th>Sanit.</th><th>Kitchen</th><th>Toil.</th>
+                    <th>Total Exp. (₹)</th><th>Unspent (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${row(`ST ${genderUpper}`, calc.stSum)}
+                  ${row(`SC ${genderUpper}`, calc.scSum)}
+                  ${row('GRAND TOTAL', calc.totals, true)}
+                </tbody>
+              </table>
+              <div style="margin-top:16px;font-weight:700;font-size:12.5px;text-align:center;border:1px solid #000;padding:8px;background:#ecfdf5;">
+                ${escapeHtml(numberToWords(calc.totals.totalExp))}
+              </div>
             </div>
-            <table class="official-print-table tabular-nums" style="font-size:10px;">
-              <thead>
-                <tr style="background:#f1f5f9;">
-                  <th class="text-left">Category</th><th>Total</th><th>Active</th><th>Days</th><th>Meals</th>
-                  <th>Meal (₹)</th><th>Tiffin (₹)</th><th>DTH/Misc</th><th>Sanit.</th><th>Kitchen</th><th>Toil.</th>
-                  <th>Total Exp. (₹)</th><th>Unspent (₹)</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${row(`ST ${genderUpper}`, calc.stSum)}
-                ${row(`SC ${genderUpper}`, calc.scSum)}
-                ${row('GRAND TOTAL', calc.totals, true)}
-              </tbody>
-            </table>
-            <div style="margin-top:10px;font-weight:700;font-size:11px;text-align:center;border:1px solid #000;padding:5px;background:#ecfdf5;">
-              ${escapeHtml(numberToWords(calc.totals.totalExp))}
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px;font-size:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;font-size:11.5px;">
               <div>
                 <div style="font-weight:700;">Memo No. ................................. / Dt. .................................</div>
-                <div style="margin-top:4px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
+                <div style="margin-top:6px;font-weight:600;">Copy to Welfare Extension Officer, ${escapeHtml(state.school.weoBlock)} for kind information and necessary action.</div>
               </div>
-              <div style="text-align:center;font-weight:700;min-width:180px;">
+              <div style="text-align:center;font-weight:700;min-width:200px;">
                 <div>Headmaster</div><div>${escapeHtml(state.school.name)}</div><div>Dist.-${escapeHtml(state.school.district)}</div>
               </div>
             </div>
@@ -2632,8 +2663,8 @@ const APK_WEEKLY_MENU_BASE = [
             </tr>`;
         }
         let html = `
-          <div class="v6-pdf-page">
-            <div style="border:1.5px solid #000;background:#d9ead3;padding:4px 6px;text-align:center;margin-bottom:5px;">
+          <div class="v6-pdf-page v7-voucher-page">
+            <div style="border:1.5px solid #000;background:#d9ead3;padding:5px 6px;text-align:center;margin-bottom:6px;">
               <div style="font-weight:800;font-size:12px;">GROCERY &amp; VEGETABLE VOUCHER-1 (ODIA) — ${escapeHtml(formatMonthUpper(state.month))}</div>
               <div style="font-size:10px;font-weight:700;">${escapeHtml(state.school.name)}, ${escapeHtml(state.school.address)}</div>
               <div style="font-size:9.5px;margin-top:2px;">Target Net Balance: ₹${fmt2(calc.groceryTarget)} &nbsp;|&nbsp; Voucher Total: ₹${fmt2(calc.groceryActual)}</div>
@@ -2681,7 +2712,7 @@ const APK_WEEKLY_MENU_BASE = [
               </div>`;
           }).join('');
           html += `
-            <div class="v6-pdf-page">
+            <div class="v6-pdf-page v7-voucher-page">
               <div style="border:1.5px solid #000;background:#d9ead3;padding:5px;text-align:center;margin-bottom:6px;font-weight:800;font-size:12px;">
                 ABSTRACT OF ALL VOUCHERS &amp; NON-FOOD VOUCHERS — ${escapeHtml(formatMonthUpper(state.month))}
               </div>
@@ -2934,7 +2965,7 @@ const APK_WEEKLY_MENU_BASE = [
         banner.id = 'pdfCaptureBanner';
         banner.textContent = shareMode ? 'Preparing Official PDF for sharing...' : 'Generating Official PDF...';
 
-        const captureW = orient === 'portrait' ? 740 : 1040;
+        const captureW = orient === 'portrait' ? 794 : 1122;
         const wrapper = document.createElement('div');
         wrapper.style.width = captureW + 'px';
         wrapper.style.margin = '0 auto';
@@ -2953,7 +2984,7 @@ const APK_WEEKLY_MENU_BASE = [
 
           const pageW = orient === 'portrait' ? 210 : 297;
           const pageH = orient === 'portrait' ? 297 : 210;
-          const margin = 6;
+          const margin = 5;
           const maxW = pageW - margin * 2;
           const maxH = pageH - margin * 2;
 
@@ -2969,23 +3000,24 @@ const APK_WEEKLY_MENU_BASE = [
           for (let i = 0; i < pageEls.length; i++) {
             banner.textContent = `Rendering page ${i + 1} of ${pageEls.length}...`;
             const el = pageEls[i];
-            const canvas = await html2pdf()
-              .set({
-                margin: 0,
-                html2canvas: {
-                  scale: 2,
-                  useCORS: true,
-                  logging: false,
-                  backgroundColor: '#ffffff',
-                  scrollX: 0,
-                  scrollY: 0,
-                  width: el.offsetWidth || captureW,
-                  windowWidth: el.offsetWidth || captureW
-                }
-              })
-              .from(el)
-              .toCanvas()
-              .get('canvas');
+            el.style.width = captureW + 'px';
+            const h2cOpts = {
+              scale: 2,
+              useCORS: true,
+              logging: false,
+              backgroundColor: '#ffffff',
+              scrollX: 0,
+              scrollY: 0,
+              width: captureW,
+              windowWidth: captureW
+            };
+            const canvas = (typeof window.html2canvas === 'function')
+              ? await window.html2canvas(el, h2cOpts)
+              : await html2pdf()
+                  .set({ margin: 0, html2canvas: h2cOpts, jsPDF: { unit: 'mm', format: 'a4', orientation: orient } })
+                  .from(el)
+                  .toCanvas()
+                  .get('canvas');
 
             if (i > 0) pdf.addPage('a4', orient);
             const scale = Math.min(maxW / canvas.width, maxH / canvas.height);
