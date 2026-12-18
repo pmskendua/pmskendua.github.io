@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kendua Ashram School — Govt. of Odisha P.M.S. Portal</title>
+  <link rel="icon" type="image/png" href="logo-192.png?v=16" />
+  <link rel="apple-touch-icon" href="logo-192.png?v=16" />
+  <link rel="manifest" href="manifest.json?v=16" />
+  <meta name="theme-color" content="#0d5c4d" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Oriya:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -15,7 +20,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="pms-sync.js?v=13"></script>
+  <script src="pms-sync.js?v=14"></script>
   <style>
     :root {
       --font-sans: 'Inter', 'Noto Sans Oriya', 'Kalinga', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -286,6 +291,7 @@
               class="asst-only w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0 transition">
               <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
+            <img src="logo-192.png?v=16" alt="PMS Logo" class="w-9 h-9 rounded-xl bg-white/95 p-0.5 object-contain shrink-0 shadow-sm" />
             <div class="min-w-0">
               <h1 id="hdrSchoolName" class="text-sm sm:text-base font-bold leading-tight truncate">Kendua Ashram School</h1>
               <p class="text-[11px] text-emerald-100/90 truncate">Govt. of Odisha PMS</p>
@@ -2674,13 +2680,13 @@ const APK_WEEKLY_MENU_BASE = [
           return `
             <div class="v6-pdf-page v7-pms-page">
               <div>
-                <div style="text-align:center;font-weight:800;font-size:13px;padding:2px 4px 3px;">
+                <div style="text-align:center;font-weight:800;font-size:13px;padding:2px 4px 3px;background:#d9ead3;border:1.5px solid #000;border-bottom:none;">
                   P.M.S. CALCULATION SHEET FOR ${genderUpper} BOARDERS OF ${escapeHtml(state.school.name.toUpperCase())}
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;border:1.5px solid #000;background:#d9ead3;font-size:11px;font-weight:800;">
-                  <div style="padding:3px 12px;border-right:1.5px solid #000;min-width:150px;text-align:center;">${escapeHtml(mHeading)}</div>
-                  <div style="text-align:center;flex:1;padding:3px 8px;">${escapeHtml(state.school.address)}</div>
-                  <div style="padding:3px 12px;border-left:1.5px solid #000;min-width:145px;text-align:center;">Days in Month:- ${calc.dim}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;border:1.5px solid #000;background:#ffffff;font-size:11px;font-weight:800;">
+                  <div style="padding:3px 12px;border-right:1.5px solid #000;min-width:150px;text-align:center;background:#d9ead3;">${escapeHtml(mHeading)}</div>
+                  <div style="text-align:center;flex:1;padding:3px 8px;background:#ffffff;">${escapeHtml(state.school.address)}</div>
+                  <div style="padding:3px 12px;border-left:1.5px solid #000;min-width:145px;text-align:center;background:#d9ead3;">Days in Month:- ${calc.dim}</div>
                 </div>
                 <div style="text-align:center;font-size:8.5px;padding:3px 4px 4px;line-height:1.3;font-weight:700;">
                   <div>${escapeHtml(formulaLine)}</div>
