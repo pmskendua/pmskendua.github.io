@@ -1,4 +1,4 @@
-// pms-sync.js (v13) — Shared Firebase Firestore, Anonymous Auth, Offline Mode, Role Access & APK-Parity Sync Bridge
+// pms-sync.js (v14) — Shared Firebase Firestore, Anonymous Auth, Offline Mode, Role Access & APK-Parity Sync Bridge
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyDw1Np--87IxYeTZz-1AbSW4nc5rNSVEAA",
@@ -77,7 +77,7 @@
       <div id="pmsRoleGate" class="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
           <div class="text-center">
-            <div class="w-11 h-11 mx-auto mb-2 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-lg shadow">K</div>
+            <img src="logo-192.png?v=16" alt="PMS Logo" class="w-14 h-14 mx-auto mb-2 rounded-2xl object-contain shadow-md border border-emerald-200 bg-white p-0.5" />
             <h2 class="text-lg font-bold text-slate-900">Kendua Ashram School</h2>
             <p class="text-xs text-slate-500 mt-0.5">P.M.S. Hostel Portal &bull; Synced with Android APK</p>
           </div>
